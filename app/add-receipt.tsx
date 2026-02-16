@@ -165,13 +165,13 @@ export default function AddReceiptScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: Colors.light.background }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={90}
     >
       <ScrollView
         style={styles.container}
-        contentContainerStyle={{ paddingBottom: 60 }}
+        contentContainerStyle={{ paddingBottom: 60, paddingTop: 20 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -302,11 +302,11 @@ const styles = StyleSheet.create({
   },
   imageSection: {
     paddingHorizontal: 24,
-    paddingTop: 16,
+    paddingTop: 0,
     marginBottom: 8,
   },
   imagePlaceholder: {
-    backgroundColor: "#FFF",
+    backgroundColor: Colors.light.surface,
     borderRadius: 16,
     borderWidth: 2,
     borderColor: "#E5E7EB",

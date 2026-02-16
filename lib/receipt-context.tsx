@@ -15,23 +15,24 @@ export interface Receipt {
 }
 
 export const VERKSAMHETER = [
-  "Ungdomsgården City",
-  "Ungdomsgården Söder",
-  "Möteskostnad",
-  "Evenemang",
-  "Kontorsmaterial",
-  "Livsmedel",
-  "Aktiviteter",
-  "Övrigt",
+  "Fredagsboll",
+  "FoodFactory",
+  "DIY",
+  "Dans",
+  "Gym",
+  "Bulle & Snack",
 ];
 
 export const PERSONAL = [
-  "Alex Lindqvist",
-  "Maria Eriksson",
-  "Johan Svensson",
-  "Sara Andersson",
-  "Erik Johansson",
-  "Lisa Karlsson",
+  "Gera",
+  "Sammy",
+  "Mine",
+  "Haniah",
+  "Robel",
+  "Maiwand",
+  "Bana",
+  "Katarina",
+  "Abdi",
 ];
 
 const STORAGE_KEY = "@fryshuset_receipts";
