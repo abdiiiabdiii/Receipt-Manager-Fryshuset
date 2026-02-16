@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html class="light" lang="sv"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Fryshuset Staff - Kvittohantering</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#F87171", // Red color from the logo
+                        "background-light": "#F9FAFB",
+                        "background-dark": "#111827",
+                        "card-light": "#FFFFFF",
+                        "card-dark": "#1F2937",
+                    },
+                    fontFamily: {
+                        display: ["Inter", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "12px",
+                    },
+                },
+            },
+        };
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ios-tab-bar {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen pb-24">
+<div class="h-12 w-full"></div>
+<header class="px-6 mb-8 flex justify-between items-center">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<div class="bg-primary p-1.5 rounded-lg">
+<span class="material-icons-round text-white text-sm">bolt</span>
+</div>
+<h1 class="font-bold text-xl tracking-tight">Fryshuset Staff</h1>
+</div>
+<p class="text-slate-500 dark:text-slate-400 text-sm">Välkommen tillbaka, Alex</p>
+</div>
+<div class="relative">
+<img alt="Användarprofil" class="w-10 h-10 rounded-full border-2 border-white dark:border-slate-800 shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAkUsfukDu1jFExUzAcM7lJH5niekA3Bzc4Nf2NjOC4Arr_7cZmhB4HXrFvCtY52vOYEv9oOt5nZ9U1fHbZTZZOn1NJp91Qf_kNmLGlyXEvHmITd6TukAbJY6HPtiOizSfa5vJUoxOhhMmC5G5ZPOrx-mHugBxNk-bbrGT_ySP4rwlgGWPjeCbxINTY2jfQwKi3uU2mAHMmZEfIButj6SCIZMi8NTOh228g-mfUeS_Xwtkuc98bL7g7zLC1mavuOahxGi3gmbaZaMsW"/>
+<div class="absolute -top-0.5 -right-0.5 w-3 h-3 bg-red-500 border-2 border-white dark:border-slate-900 rounded-full"></div>
+</div>
+</header>
+<main class="px-6 space-y-6">
+<div class="bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/30 p-4 rounded-2xl flex items-start gap-4 shadow-sm">
+<div class="bg-white dark:bg-red-800/40 p-2 rounded-xl text-primary shrink-0">
+<span class="material-icons-round">receipt_long</span>
+</div>
+<div class="flex-1">
+<h3 class="font-semibold text-red-900 dark:text-red-200 text-sm">3 väntande kvitton</h3>
+<p class="text-xs text-red-700 dark:text-red-300 mt-1">Du har oregistrerade inköp från igår som behöver hanteras.</p>
+<button class="mt-3 text-xs font-bold text-primary flex items-center gap-1">
+                    Slutför nu <span class="material-icons-round text-xs">arrow_forward</span>
+</button>
+</div>
+</div>
+<section>
+<h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-4 px-1">Snabbval</h2>
+<div class="grid grid-cols-2 gap-4">
+<button class="bg-primary p-5 rounded-3xl text-left shadow-lg shadow-primary/20 flex flex-col justify-between h-40">
+<div class="bg-white/20 w-10 h-10 rounded-full flex items-center justify-center">
+<span class="material-icons-round text-white">add_a_photo</span>
+</div>
+<div>
+<span class="block text-white font-bold text-lg">Lägg till kvitto</span>
+<span class="text-white/80 text-xs">Fota nytt underlag</span>
+</div>
+</button>
+<button class="bg-card-light dark:bg-card-dark p-5 rounded-3xl text-left shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between h-40">
+<div class="bg-slate-100 dark:bg-slate-700 w-10 h-10 rounded-full flex items-center justify-center">
+<span class="material-icons-round text-slate-600 dark:text-slate-300">history</span>
+</div>
+<div>
+<span class="block font-bold text-lg">Mina kvitton</span>
+<span class="text-slate-400 text-xs">Se historik</span>
+</div>
+</button>
+</div>
+</section>
+<section>
+<div class="bg-card-light dark:bg-card-dark p-4 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="bg-blue-50 dark:bg-blue-900/30 p-2.5 rounded-xl text-blue-500">
+<span class="material-icons-round">assessment</span>
+</div>
+<div>
+<h3 class="font-semibold text-sm">Rapporter &amp; Export</h3>
+<p class="text-xs text-slate-400">Exportera till ekonomi</p>
+</div>
+</div>
+<span class="material-icons-round text-slate-300">chevron_right</span>
+</div>
+</section>
+<section>
+<div class="flex items-center justify-between mb-4 px-1">
+<h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Senaste aktivitet</h2>
+<button class="text-xs font-semibold text-primary">Visa alla</button>
+</div>
+<div class="space-y-3">
+<div class="flex items-center gap-4 p-3 bg-white/50 dark:bg-white/5 rounded-2xl">
+<div class="bg-slate-100 dark:bg-slate-800 p-2 rounded-lg shrink-0">
+<span class="material-icons-round text-slate-500 text-sm">shopping_bag</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between">
+<h4 class="text-sm font-medium">ICA Kvantum</h4>
+<span class="text-sm font-semibold">142,50 kr</span>
+</div>
+<div class="flex justify-between items-center mt-0.5">
+<p class="text-[10px] text-slate-400 uppercase tracking-wide">Ungdomsgården City</p>
+<span class="text-[10px] bg-green-100 dark:bg-green-900/30 text-green-600 px-1.5 py-0.5 rounded">Godkänd</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-4 p-3 bg-white/50 dark:bg-white/5 rounded-2xl">
+<div class="bg-slate-100 dark:bg-slate-800 p-2 rounded-lg shrink-0">
+<span class="material-icons-round text-slate-500 text-sm">local_cafe</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between">
+<h4 class="text-sm font-medium">Espresso House</h4>
+<span class="text-sm font-semibold">89,00 kr</span>
+</div>
+<div class="flex justify-between items-center mt-0.5">
+<p class="text-[10px] text-slate-400 uppercase tracking-wide">Möteskostnad</p>
+<span class="text-[10px] bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 px-1.5 py-0.5 rounded">Väntar</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<nav class="fixed bottom-0 left-0 right-0 ios-tab-bar bg-white/80 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 px-8 py-3 flex justify-between items-center z-50">
+<button class="flex flex-col items-center gap-1 text-primary">
+<span class="material-icons-round text-2xl">home</span>
+<span class="text-[10px] font-medium">Hem</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500">
+<span class="material-icons-round text-2xl">playlist_add_check</span>
+<span class="text-[10px] font-medium">Rutiner</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500">
+<span class="material-icons-round text-2xl">bar_chart</span>
+<span class="text-[10px] font-medium">Rapporter</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500">
+<span class="material-icons-round text-2xl">settings</span>
+<span class="text-[10px] font-medium">Inställn.</span>
+</button>
+</nav>
+<div class="fixed bottom-1.5 left-1/2 -translate-x-1/2 w-32 h-1 bg-slate-300 dark:bg-slate-700 rounded-full"></div>
+
+</body></html>
