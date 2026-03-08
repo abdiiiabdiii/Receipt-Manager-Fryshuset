@@ -43,6 +43,7 @@ interface ReceiptContextValue {
   addReceipt: (receipt: Omit<Receipt, "id" | "date" | "status">) => Promise<void>;
   updateReceipt: (id: string, updates: Partial<Receipt>) => Promise<void>;
   deleteReceipt: (id: string) => Promise<void>;
+  clearAll: () => Promise<void>;
   pendingCount: number;
 }
 
@@ -99,11 +100,15 @@ export function ReceiptProvider({ children }: { children: ReactNode }) {
     await saveReceipts(updated);
   }, [receipts]);
 
+  const clearAll = useCallback(async () => {
+    await saveReceipts([]);
+  }, []);
+
   const pendingCount = useMemo(() => receipts.filter((r) => r.status === "pending").length, [receipts]);
 
   const value = useMemo(
-    () => ({ receipts, isLoading, addReceipt, updateReceipt, deleteReceipt, pendingCount }),
-    [receipts, isLoading, addReceipt, updateReceipt, deleteReceipt, pendingCount]
+    () => ({ receipts, isLoading, addReceipt, updateReceipt, deleteReceipt, clearAll, pendingCount }),
+    [receipts, isLoading, addReceipt, updateReceipt, deleteReceipt, clearAll, pendingCount]
   );
 
   return <ReceiptContext.Provider value={value}>{children}</ReceiptContext.Provider>;
