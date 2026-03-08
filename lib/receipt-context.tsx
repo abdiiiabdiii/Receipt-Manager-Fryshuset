@@ -47,11 +47,14 @@ const VERKSAMHETER_KEY = "@fryshuset_verksamheter";
 const USERS_KEY = "@fryshuset_users";
 const INVITE_CODES_KEY = "@fryshuset_invite_codes";
 
+export type InviteRole = "admin" | "staff";
+
 export interface InviteCode {
   code: string;
   createdAt: string;
   used: boolean;
   usedBy?: string;
+  role: InviteRole;
 }
 
 interface ReceiptContextValue {
@@ -69,7 +72,7 @@ interface ReceiptContextValue {
   addRegisteredUser: (name: string, email: string) => Promise<void>;
   removeRegisteredUser: (id: string) => Promise<void>;
   inviteCodes: InviteCode[];
-  generateInviteCode: () => Promise<string>;
+  generateInviteCode: (role: InviteRole) => Promise<string>;
   removeInviteCode: (code: string) => Promise<void>;
 }
 
@@ -173,12 +176,13 @@ export function ReceiptProvider({ children }: { children: ReactNode }) {
     await AsyncStorage.setItem(USERS_KEY, JSON.stringify(updated));
   }, [registeredUsers]);
 
-  const generateInviteCode = useCallback(async () => {
+  const generateInviteCode = useCallback(async (role: InviteRole = "staff") => {
     const code = Crypto.randomUUID().substring(0, 8).toUpperCase();
     const newCode: InviteCode = {
       code,
       createdAt: new Date().toISOString(),
       used: false,
+      role,
     };
     const updated = [newCode, ...inviteCodes];
     setInviteCodes(updated);

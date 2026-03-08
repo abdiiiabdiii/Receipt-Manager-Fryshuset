@@ -46,26 +46,39 @@ export default function UsersDetailScreen() {
 
   const hasActiveCode = inviteCodes.some((c) => !c.used);
 
-  const handleGenerateCode = async () => {
-    if (hasActiveCode) {
-      Alert.alert("Aktiv kod finns", "Ta bort den aktiva koden innan du genererar en ny.");
-      return;
-    }
-    const code = await generateInviteCode();
+  const generateWithRole = async (role: "admin" | "staff") => {
+    const code = await generateInviteCode(role);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const roleLabel = role === "admin" ? "Admin" : "Anställd";
     Alert.alert(
       "Inbjudningskod skapad",
-      `Kod: ${code}\n\nDela denna kod med den nya användaren.`,
+      `Kod: ${code}\nRoll: ${roleLabel}\n\nDela denna kod med den nya användaren.`,
       [
         { text: "OK" },
         {
           text: "Dela",
           onPress: async () => {
             try {
-              await Share.share({ message: `Inbjudningskod till Fryshuset Staff: ${code}` });
+              await Share.share({ message: `Inbjudningskod till Fryshuset Staff: ${code} (${roleLabel})` });
             } catch {}
           },
         },
+      ]
+    );
+  };
+
+  const handleGenerateCode = () => {
+    if (hasActiveCode) {
+      Alert.alert("Aktiv kod finns", "Ta bort den aktiva koden innan du genererar en ny.");
+      return;
+    }
+    Alert.alert(
+      "Välj roll",
+      "Vilken typ av inbjudningskod vill du skapa?",
+      [
+        { text: "Avbryt", style: "cancel" },
+        { text: "Anställd", onPress: () => generateWithRole("staff") },
+        { text: "Admin", onPress: () => generateWithRole("admin") },
       ]
     );
   };
@@ -154,7 +167,7 @@ export default function UsersDetailScreen() {
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.codeText, c.used && styles.codeUsed]}>{c.code}</Text>
                       <Text style={styles.codeMeta}>
-                        {new Date(c.createdAt).toLocaleDateString("sv-SE")}
+                        {c.role === "admin" ? "Admin" : "Anställd"} · {new Date(c.createdAt).toLocaleDateString("sv-SE")}
                         {c.usedBy ? ` · ${c.usedBy}` : ""}
                       </Text>
                     </View>
