@@ -44,7 +44,7 @@ export default function ReportsScreen() {
   const insets = useSafeAreaInsets();
   const { receipts, verksamheter } = useReceipts();
   const [viewMode, setViewMode] = useState<ViewMode>("verksamhet");
-  const [selectedItem, setSelectedItem] = useState<string | null>(null);
+  const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const webTopInset = Platform.OS === "web" ? 67 : 0;
 
   const totalAmount = useMemo(
@@ -63,11 +63,11 @@ export default function ReportsScreen() {
   );
 
   const filteredReceipts = useMemo(() => {
-    if (!selectedItem) return receipts;
-    if (viewMode === "verksamhet") return receipts.filter((r) => r.verksamhet === selectedItem);
-    if (viewMode === "person") return receipts.filter((r) => r.person === selectedItem);
-    return receipts.filter((r) => getMonthLabel(r.date) === selectedItem);
-  }, [receipts, selectedItem, viewMode]);
+    if (selectedItems.length === 0) return receipts;
+    if (viewMode === "verksamhet") return receipts.filter((r) => selectedItems.includes(r.verksamhet));
+    if (viewMode === "person") return receipts.filter((r) => selectedItems.includes(r.person));
+    return receipts.filter((r) => selectedItems.includes(getMonthLabel(r.date)));
+  }, [receipts, selectedItems, viewMode]);
 
   const heroAmount = useMemo(
     () => filteredReceipts.reduce((sum, r) => sum + r.amount, 0),
@@ -166,13 +166,17 @@ export default function ReportsScreen() {
       <Pressable
         style={styles.heroCard}
         onPress={() => {
-          setSelectedItem(null);
+          setSelectedItems([]);
           Haptics.selectionAsync();
         }}
       >
         <View style={styles.heroTop}>
-          <Text style={styles.heroLabel}>
-            {selectedItem ? selectedItem : "Totalt spenderat"}
+          <Text style={styles.heroLabel} numberOfLines={1}>
+            {selectedItems.length === 0
+              ? "Totalt spenderat"
+              : selectedItems.length === 1
+                ? selectedItems[0]
+                : `${selectedItems.length} valda`}
           </Text>
           <View style={styles.heroBadge}>
             <Text style={styles.heroBadgeText}>{heroCount} kvitton</Text>
@@ -188,7 +192,7 @@ export default function ReportsScreen() {
             <View style={[styles.heroDot, { backgroundColor: "#F59E0B" }]} />
             <Text style={styles.heroStatText}>{heroPending} väntande</Text>
           </View>
-          {selectedItem && (
+          {selectedItems.length > 0 && (
             <View style={styles.heroStat}>
               <Ionicons name="close-circle" size={14} color="rgba(255,255,255,0.7)" />
               <Text style={styles.heroStatText}>Visa alla</Text>
@@ -208,7 +212,7 @@ export default function ReportsScreen() {
               ]}
               onPress={() => {
                 setViewMode(m.key);
-                setSelectedItem(null);
+                setSelectedItems([]);
                 Haptics.selectionAsync();
               }}
             >
@@ -229,13 +233,15 @@ export default function ReportsScreen() {
         <View style={styles.listWrap}>
           {chartData.map((item, idx) => {
             const pct = maxValue > 0 ? (item.value / maxValue) * 100 : 0;
-            const isSelected = selectedItem === item.label;
+            const isSelected = selectedItems.includes(item.label);
             return (
               <Pressable
                 key={item.label}
                 style={[styles.listItem, isSelected && styles.listItemActive]}
                 onPress={() => {
-                  setSelectedItem(isSelected ? null : item.label);
+                  setSelectedItems((prev) =>
+                    isSelected ? prev.filter((s) => s !== item.label) : [...prev, item.label]
+                  );
                   Haptics.selectionAsync();
                 }}
               >
