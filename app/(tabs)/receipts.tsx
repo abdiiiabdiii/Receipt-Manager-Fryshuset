@@ -15,41 +15,37 @@ import { useState, useMemo } from "react";
 import { useReceipts, Receipt } from "@/lib/receipt-context";
 import Colors from "@/constants/colors";
 import * as Haptics from "expo-haptics";
-
 const SORT_OPTIONS = ["Senaste", "Äldsta", "Högst belopp", "Lägst belopp"] as const;
-
-const VERKSAMHET_COLORS: Record<string, string> = {
-  "Fredagsboll": "#22C55E",
-  "FoodFactory": "#F59E0B",
-  "DIY": "#8B5CF6",
-  "Dans": "#EC4899",
-  "Gym": "#3B82F6",
-  "Bulle & Snack": "#F97316",
-};
 
 function formatDate(iso: string) {
   const d = new Date(iso);
-  const now = new Date();
-  const diff = now.getTime() - d.getTime();
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  if (days === 0) return "Idag";
-  if (days === 1) return "Igår";
-  if (days < 7) return `${days} dagar sedan`;
-  return d.toLocaleDateString("sv-SE", { day: "numeric", month: "short" });
+  return d.toLocaleDateString("sv-SE", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function formatAmount(amount: number) {
-  return amount.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " kr";
+  return amount.toFixed(2).replace(".", ",") + " kr";
 }
 
-function StatusDot({ status }: { status: Receipt["status"] }) {
-  const color = status === "approved" ? Colors.light.success : status === "pending" ? "#F59E0B" : "#9CA3AF";
-  return <View style={[styles.statusDot, { backgroundColor: color }]} />;
+function StatusBadge({ status }: { status: Receipt["status"] }) {
+  const config = {
+    pending: { bg: "#FEF3C7", text: "#D97706", label: "Väntar" },
+    approved: { bg: "#DCFCE7", text: "#16A34A", label: "Godkänd" },
+    archived: { bg: "#E5E7EB", text: "#6B7280", label: "Arkiverad" },
+  };
+  const c = config[status];
+  return (
+    <View style={[styles.statusBadge, { backgroundColor: c.bg }]}>
+      <Text style={[styles.statusText, { color: c.text }]}>{c.label}</Text>
+    </View>
+  );
 }
 
 function ReceiptCard({ receipt }: { receipt: Receipt }) {
   const { deleteReceipt, updateReceipt } = useReceipts();
-  const accentColor = VERKSAMHET_COLORS[receipt.verksamhet] || Colors.light.primary;
 
   const handleLongPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -76,25 +72,37 @@ function ReceiptCard({ receipt }: { receipt: Receipt }) {
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.card, pressed && { transform: [{ scale: 0.98 }] }]}
-      onPress={() => router.push({ pathname: "/receipt-detail", params: { id: receipt.id } })}
+      style={({ pressed }) => [styles.card, pressed && { opacity: 0.8 }]}
+      onPress={() =>
+        router.push({ pathname: "/receipt-detail", params: { id: receipt.id } })
+      }
       onLongPress={handleLongPress}
     >
-      <View style={[styles.cardAccent, { backgroundColor: accentColor }]} />
-      <View style={styles.cardBody}>
-        <View style={styles.cardTopRow}>
-          <View style={styles.cardTitleRow}>
-            <StatusDot status={receipt.status} />
-            <Text style={styles.cardStore} numberOfLines={1}>{receipt.store || "Inköp"}</Text>
+      <View style={styles.cardLeft}>
+        {receipt.imageUri ? (
+          <View style={styles.cardThumb}>
+            <Ionicons name="image-outline" size={20} color="#9CA3AF" />
           </View>
+        ) : (
+          <View style={styles.cardThumb}>
+            <Ionicons name="receipt-outline" size={20} color="#9CA3AF" />
+          </View>
+        )}
+      </View>
+      <View style={styles.cardContent}>
+        <View style={styles.cardRow}>
+          <Text style={styles.cardStore} numberOfLines={1}>
+            {receipt.store || "Inköp"}
+          </Text>
           <Text style={styles.cardAmount}>{formatAmount(receipt.amount)}</Text>
         </View>
-        <View style={styles.cardBottomRow}>
+        <View style={styles.cardRow}>
           <Text style={styles.cardMeta}>{receipt.verksamhet}</Text>
-          <Text style={styles.cardDivider}>·</Text>
-          <Text style={styles.cardMeta}>{receipt.person}</Text>
-          <View style={{ flex: 1 }} />
+          <StatusBadge status={receipt.status} />
+        </View>
+        <View style={styles.cardRow}>
           <Text style={styles.cardDate}>{formatDate(receipt.date)}</Text>
+          <Text style={styles.cardPerson}>{receipt.person}</Text>
         </View>
       </View>
     </Pressable>
@@ -108,7 +116,6 @@ export default function ReceiptsScreen() {
   const [search, setSearch] = useState("");
   const [filterIdx, setFilterIdx] = useState(0);
   const [sortIdx, setSortIdx] = useState(0);
-  const [showSearch, setShowSearch] = useState(false);
   const webTopInset = Platform.OS === "web" ? 67 : 0;
 
   const filteredReceipts = useMemo(() => {
@@ -157,44 +164,30 @@ export default function ReceiptsScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopInset }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Kvitton</Text>
-        <View style={styles.headerActions}>
-          <Pressable
-            style={styles.headerBtn}
-            onPress={() => {
-              setShowSearch(!showSearch);
-              if (showSearch) setSearch("");
-            }}
-          >
-            <Ionicons name={showSearch ? "close" : "search"} size={20} color={Colors.light.text} />
-          </Pressable>
-          <Pressable
-            style={styles.addBtn}
-            onPress={() => router.push("/add-receipt")}
-          >
-            <Ionicons name="add" size={20} color="#FFF" />
-          </Pressable>
-        </View>
+        <Text style={styles.title}>Mina kvitton</Text>
+        <Pressable
+          style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.8 }]}
+          onPress={() => router.push("/add-receipt")}
+        >
+          <Ionicons name="add" size={22} color="#FFF" />
+        </Pressable>
       </View>
 
-      {showSearch && (
-        <View style={styles.searchWrap}>
-          <Ionicons name="search" size={16} color="#9CA3AF" />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Sök butik, person, verksamhet..."
-            placeholderTextColor="#9CA3AF"
-            value={search}
-            onChangeText={setSearch}
-            autoFocus
-          />
-          {search.length > 0 && (
-            <Pressable onPress={() => setSearch("")}>
-              <Ionicons name="close-circle" size={16} color="#9CA3AF" />
-            </Pressable>
-          )}
-        </View>
-      )}
+      <View style={styles.searchWrap}>
+        <Ionicons name="search" size={18} color="#9CA3AF" />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Sök kvitton..."
+          placeholderTextColor="#9CA3AF"
+          value={search}
+          onChangeText={setSearch}
+        />
+        {search.length > 0 && (
+          <Pressable onPress={() => setSearch("")}>
+            <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+          </Pressable>
+        )}
+      </View>
 
       <View style={styles.filtersRow}>
         <FlatList
@@ -202,8 +195,7 @@ export default function ReceiptsScreen() {
           showsHorizontalScrollIndicator={false}
           data={FILTER_OPTIONS}
           keyExtractor={(item) => item}
-          contentContainerStyle={{ paddingHorizontal: 24, gap: 6 }}
-          scrollEnabled={FILTER_OPTIONS.length > 0}
+          contentContainerStyle={{ paddingHorizontal: 24, gap: 8 }}
           renderItem={({ item, index }) => (
             <Pressable
               onPress={() => {
@@ -230,8 +222,8 @@ export default function ReceiptsScreen() {
 
       <View style={styles.sortRow}>
         <Text style={styles.resultCount}>
-          {filteredReceipts.length} kvitto{filteredReceipts.length !== 1 ? "n" : ""}
-          <Text style={styles.totalAmount}> · {formatAmount(totalAmount)}</Text>
+          {filteredReceipts.length} kvitto{filteredReceipts.length !== 1 ? "n" : ""}{" "}
+          <Text style={styles.totalAmount}>({formatAmount(totalAmount)})</Text>
         </Text>
         <Pressable
           style={styles.sortBtn}
@@ -248,18 +240,16 @@ export default function ReceiptsScreen() {
       <FlatList
         data={filteredReceipts}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 120, gap: 8 }}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 120, gap: 10 }}
         scrollEnabled={filteredReceipts.length > 0}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => <ReceiptCard receipt={item} />}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Ionicons name="receipt-outline" size={36} color="#D1D5DB" />
-            <Text style={styles.emptyTitle}>
-              {search || filterIdx > 0 ? "Inga kvitton hittades" : "Inga kvitton ännu"}
-            </Text>
+            <Ionicons name="search" size={40} color="#D1D5DB" />
+            <Text style={styles.emptyTitle}>Inga kvitton hittades</Text>
             <Text style={styles.emptyDesc}>
-              {search || filterIdx > 0 ? "Försök ändra sökning eller filter" : "Tryck + för att registrera ditt första kvitto"}
+              Försök ändra sökning eller filter
             </Text>
           </View>
         }
@@ -279,26 +269,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 24,
     paddingTop: 12,
-    paddingBottom: 14,
+    paddingBottom: 12,
   },
   title: {
     fontFamily: "Inter_700Bold",
     fontSize: 28,
     color: Colors.light.text,
     letterSpacing: -0.5,
-  },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  headerBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#EBEBEB",
-    alignItems: "center",
-    justifyContent: "center",
   },
   addBtn: {
     width: 36,
@@ -313,11 +290,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#FFF",
     marginHorizontal: 24,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    gap: 8,
-    marginBottom: 10,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    marginBottom: 12,
   },
   searchInput: {
     flex: 1,
@@ -327,16 +306,19 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   filtersRow: {
-    marginBottom: 10,
+    marginBottom: 12,
   },
   filterChip: {
     paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 20,
     backgroundColor: "#FFF",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
   },
   filterChipActive: {
-    backgroundColor: Colors.light.text,
+    backgroundColor: Colors.light.primary,
+    borderColor: Colors.light.primary,
   },
   filterChipText: {
     fontFamily: "Inter_500Medium",
@@ -351,10 +333,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 24,
-    marginBottom: 10,
+    marginBottom: 12,
   },
   resultCount: {
-    fontFamily: "Inter_400Regular",
+    fontFamily: "Inter_500Medium",
     fontSize: 13,
     color: Colors.light.textSecondary,
   },
@@ -374,71 +356,73 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: "#FFF",
-    borderRadius: 14,
+    borderRadius: 16,
+    padding: 14,
     flexDirection: "row",
-    overflow: "hidden",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: "#F0F0F0",
   },
-  cardAccent: {
-    width: 4,
+  cardLeft: {},
+  cardThumb: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    backgroundColor: "#F3F4F6",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  cardBody: {
+  cardContent: {
     flex: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
     gap: 6,
   },
-  cardTopRow: {
+  cardRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  cardTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flex: 1,
-    marginRight: 10,
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
   cardStore: {
     fontFamily: "Inter_600SemiBold",
-    fontSize: 15,
+    fontSize: 14,
     color: Colors.light.text,
     flex: 1,
+    marginRight: 8,
   },
   cardAmount: {
     fontFamily: "Inter_700Bold",
-    fontSize: 15,
+    fontSize: 14,
     color: Colors.light.text,
-  },
-  cardBottomRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
   },
   cardMeta: {
     fontFamily: "Inter_400Regular",
-    fontSize: 12,
+    fontSize: 11,
     color: Colors.light.textSecondary,
-  },
-  cardDivider: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 12,
-    color: "#D1D5DB",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   cardDate: {
     fontFamily: "Inter_400Regular",
-    fontSize: 12,
+    fontSize: 11,
     color: Colors.light.textSecondary,
+  },
+  cardPerson: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: Colors.light.textSecondary,
+  },
+  statusBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  statusText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 10,
   },
   emptyState: {
     alignItems: "center",
-    paddingTop: 80,
-    gap: 8,
+    paddingTop: 60,
+    gap: 10,
   },
   emptyTitle: {
     fontFamily: "Inter_600SemiBold",
