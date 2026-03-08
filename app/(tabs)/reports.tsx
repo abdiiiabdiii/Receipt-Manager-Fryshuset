@@ -16,38 +16,28 @@ import * as Haptics from "expo-haptics";
 
 type ViewMode = "verksamhet" | "person" | "month";
 
+const VERKSAMHET_COLORS: Record<string, string> = {
+  "Fredagsboll": "#22C55E",
+  "FoodFactory": "#F59E0B",
+  "DIY": "#8B5CF6",
+  "Dans": "#EC4899",
+  "Gym": "#3B82F6",
+  "Bulle & Snack": "#F97316",
+};
+
 function formatAmount(amount: number) {
-  return amount.toFixed(2).replace(".", ",") + " kr";
+  return amount.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
 function getMonthLabel(iso: string) {
   const d = new Date(iso);
-  return d.toLocaleDateString("sv-SE", { month: "long", year: "numeric" });
+  const month = d.toLocaleDateString("sv-SE", { month: "short" });
+  return month.charAt(0).toUpperCase() + month.slice(1);
 }
 
-function BarChart({ data, maxValue }: { data: { label: string; value: number }[]; maxValue: number }) {
-  return (
-    <View style={styles.chart}>
-      {data.map((item) => (
-        <View key={item.label} style={styles.barRow}>
-          <Text style={styles.barLabel} numberOfLines={1}>
-            {item.label}
-          </Text>
-          <View style={styles.barTrack}>
-            <View
-              style={[
-                styles.barFill,
-                {
-                  width: maxValue > 0 ? `${Math.max((item.value / maxValue) * 100, 2)}%` : "2%",
-                },
-              ]}
-            />
-          </View>
-          <Text style={styles.barValue}>{formatAmount(item.value)}</Text>
-        </View>
-      ))}
-    </View>
-  );
+function getMonthLabelFull(iso: string) {
+  const d = new Date(iso);
+  return d.toLocaleDateString("sv-SE", { month: "long", year: "numeric" });
 }
 
 export default function ReportsScreen() {
@@ -78,25 +68,30 @@ export default function ReportsScreen() {
         value: receipts
           .filter((r) => r.verksamhet === v)
           .reduce((sum, r) => sum + r.amount, 0),
+        color: VERKSAMHET_COLORS[v] || Colors.light.primary,
       })).filter((d) => d.value > 0);
     }
     if (viewMode === "person") {
-      return PERSONAL.map((p) => ({
+      const personColors = ["#E53935", "#3B82F6", "#22C55E", "#F59E0B", "#8B5CF6", "#EC4899", "#F97316", "#06B6D4", "#6366F1"];
+      return PERSONAL.map((p, i) => ({
         label: p,
         value: receipts
           .filter((r) => r.person === p)
           .reduce((sum, r) => sum + r.amount, 0),
+        color: personColors[i % personColors.length],
       })).filter((d) => d.value > 0);
     }
-    const monthMap = new Map<string, number>();
+    const monthMap = new Map<string, { full: string; value: number }>();
     receipts.forEach((r) => {
-      const label = getMonthLabel(r.date);
-      monthMap.set(label, (monthMap.get(label) || 0) + r.amount);
+      const full = getMonthLabelFull(r.date);
+      const short = getMonthLabel(r.date);
+      const existing = monthMap.get(full);
+      monthMap.set(full, { full: short, value: (existing?.value || 0) + r.amount });
     });
     return Array.from(monthMap.entries())
-      .map(([label, value]) => ({ label, value }))
+      .map(([key, { full, value }]) => ({ label: full, value, color: Colors.light.primary }))
       .reverse();
-  }, [receipts, viewMode]);
+  }, [receipts, viewMode, verksamheter]);
 
   const maxValue = useMemo(() => Math.max(...chartData.map((d) => d.value), 1), [chartData]);
 
@@ -104,7 +99,7 @@ export default function ReportsScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     let text = "Fryshuset Kvittorapport\n";
     text += "========================\n\n";
-    text += `Totalt belopp: ${formatAmount(totalAmount)}\n`;
+    text += `Totalt belopp: ${formatAmount(totalAmount)} kr\n`;
     text += `Antal kvitton: ${totalCount}\n`;
     text += `Godkända: ${approvedCount}\n`;
     text += `Väntande: ${pendingCount}\n\n`;
@@ -113,11 +108,11 @@ export default function ReportsScreen() {
       const sum = receipts
         .filter((r) => r.verksamhet === v)
         .reduce((s, r) => s + r.amount, 0);
-      if (sum > 0) text += `${v}: ${formatAmount(sum)}\n`;
+      if (sum > 0) text += `${v}: ${formatAmount(sum)} kr\n`;
     });
     text += "\n--- Detaljerade kvitton ---\n";
     receipts.forEach((r) => {
-      text += `\n${r.store || "Inköp"} | ${formatAmount(r.amount)} | ${r.verksamhet} | ${r.person} | ${new Date(r.date).toLocaleDateString("sv-SE")}\n`;
+      text += `\n${r.store || "Inköp"} | ${formatAmount(r.amount)} kr | ${r.verksamhet} | ${r.person} | ${new Date(r.date).toLocaleDateString("sv-SE")}\n`;
       if (r.comment) text += `  Kommentar: ${r.comment}\n`;
     });
 
@@ -128,109 +123,112 @@ export default function ReportsScreen() {
     }
   };
 
-  const modes: { key: ViewMode; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-    { key: "verksamhet", label: "Verksamhet", icon: "business-outline" },
-    { key: "person", label: "Person", icon: "people-outline" },
-    { key: "month", label: "Månad", icon: "calendar-outline" },
+  const modes: { key: ViewMode; label: string }[] = [
+    { key: "verksamhet", label: "Verksamhet" },
+    { key: "person", label: "Person" },
+    { key: "month", label: "Månad" },
   ];
 
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={{
-        paddingTop: insets.top + webTopInset + 12,
+        paddingTop: insets.top + webTopInset + 16,
         paddingBottom: 120,
       }}
       showsVerticalScrollIndicator={false}
       contentInsetAdjustmentBehavior="automatic"
     >
-      <View style={styles.header}>
-        <Text style={styles.title}>Rapporter</Text>
-      </View>
+      <Text style={styles.title}>Rapporter</Text>
 
-      <View style={styles.summaryGrid}>
-        <View style={[styles.summaryCard, { backgroundColor: "#FEF2F2" }]}>
-          <Text style={[styles.summaryValue, { color: Colors.light.primary }]}>
-            {formatAmount(totalAmount)}
-          </Text>
-          <Text style={styles.summaryLabel}>Totalt belopp</Text>
+      <View style={styles.heroCard}>
+        <View style={styles.heroTop}>
+          <Text style={styles.heroLabel}>Totalt spenderat</Text>
+          <View style={styles.heroBadge}>
+            <Text style={styles.heroBadgeText}>{totalCount} kvitton</Text>
+          </View>
         </View>
-        <View style={styles.summaryRow}>
-          <View style={[styles.summarySmall, { backgroundColor: "#F0FDF4" }]}>
-            <Text style={[styles.summarySmallValue, { color: "#16A34A" }]}>
-              {approvedCount}
-            </Text>
-            <Text style={styles.summarySmallLabel}>Godkända</Text>
+        <Text style={styles.heroAmount}>{formatAmount(totalAmount)} kr</Text>
+        <View style={styles.heroStats}>
+          <View style={styles.heroStat}>
+            <View style={[styles.heroDot, { backgroundColor: Colors.light.success }]} />
+            <Text style={styles.heroStatText}>{approvedCount} godkända</Text>
           </View>
-          <View style={[styles.summarySmall, { backgroundColor: "#FFFBEB" }]}>
-            <Text style={[styles.summarySmallValue, { color: "#D97706" }]}>
-              {pendingCount}
-            </Text>
-            <Text style={styles.summarySmallLabel}>Väntande</Text>
-          </View>
-          <View style={[styles.summarySmall, { backgroundColor: "#F5F5F5" }]}>
-            <Text style={[styles.summarySmallValue, { color: "#6B7280" }]}>
-              {totalCount}
-            </Text>
-            <Text style={styles.summarySmallLabel}>Totalt</Text>
+          <View style={styles.heroStat}>
+            <View style={[styles.heroDot, { backgroundColor: "#F59E0B" }]} />
+            <Text style={styles.heroStatText}>{pendingCount} väntande</Text>
           </View>
         </View>
       </View>
 
-      <View style={styles.modeRow}>
-        {modes.map((m) => (
-          <Pressable
-            key={m.key}
-            style={[
-              styles.modeChip,
-              viewMode === m.key && styles.modeChipActive,
-            ]}
-            onPress={() => {
-              setViewMode(m.key);
-              Haptics.selectionAsync();
-            }}
-          >
-            <Ionicons
-              name={m.icon}
-              size={14}
-              color={viewMode === m.key ? "#FFF" : Colors.light.textSecondary}
-            />
-            <Text
+      <View style={styles.segmentWrap}>
+        <View style={styles.segmentRow}>
+          {modes.map((m) => (
+            <Pressable
+              key={m.key}
               style={[
-                styles.modeChipText,
-                viewMode === m.key && styles.modeChipTextActive,
+                styles.segment,
+                viewMode === m.key && styles.segmentActive,
               ]}
+              onPress={() => {
+                setViewMode(m.key);
+                Haptics.selectionAsync();
+              }}
             >
-              {m.label}
-            </Text>
-          </Pressable>
-        ))}
+              <Text
+                style={[
+                  styles.segmentText,
+                  viewMode === m.key && styles.segmentTextActive,
+                ]}
+              >
+                {m.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
 
-      <View style={styles.chartCard}>
-        <Text style={styles.chartTitle}>
-          Summering per {viewMode === "verksamhet" ? "verksamhet" : viewMode === "person" ? "person" : "månad"}
-        </Text>
-        {chartData.length > 0 ? (
-          <BarChart data={chartData} maxValue={maxValue} />
-        ) : (
-          <View style={styles.chartEmpty}>
-            <Ionicons name="bar-chart-outline" size={32} color="#D1D5DB" />
-            <Text style={styles.chartEmptyText}>
-              Inga data att visa ännu
-            </Text>
-          </View>
-        )}
-      </View>
+      {chartData.length > 0 ? (
+        <View style={styles.listWrap}>
+          {chartData.map((item, idx) => {
+            const pct = maxValue > 0 ? (item.value / maxValue) * 100 : 0;
+            return (
+              <View key={item.label} style={styles.listItem}>
+                <View style={styles.listLeft}>
+                  <View style={[styles.listDot, { backgroundColor: item.color }]} />
+                  <Text style={styles.listLabel} numberOfLines={1}>{item.label}</Text>
+                </View>
+                <View style={styles.listRight}>
+                  <View style={styles.listBarTrack}>
+                    <View
+                      style={[
+                        styles.listBarFill,
+                        { width: `${Math.max(pct, 3)}%`, backgroundColor: item.color + "30" },
+                      ]}
+                    />
+                  </View>
+                  <Text style={styles.listValue}>{formatAmount(item.value)} kr</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ) : (
+        <View style={styles.emptyWrap}>
+          <Ionicons name="analytics-outline" size={40} color="#D1D5DB" />
+          <Text style={styles.emptyText}>Inga data att visa</Text>
+          <Text style={styles.emptySubtext}>Registrera kvitton för att se statistik</Text>
+        </View>
+      )}
 
       <Pressable
         style={({ pressed }) => [
           styles.exportBtn,
-          pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+          pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
         ]}
         onPress={handleExport}
       >
-        <Ionicons name="share-outline" size={20} color="#FFF" />
+        <Ionicons name="share-outline" size={18} color={Colors.light.primary} />
         <Text style={styles.exportBtnText}>Exportera rapport</Text>
       </Pressable>
     </ScrollView>
@@ -242,163 +240,196 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.light.background,
   },
-  header: {
-    paddingHorizontal: 24,
-    paddingBottom: 12,
-  },
   title: {
     fontFamily: "Inter_700Bold",
     fontSize: 28,
     color: Colors.light.text,
     letterSpacing: -0.5,
-  },
-  summaryGrid: {
     paddingHorizontal: 24,
-    gap: 10,
     marginBottom: 20,
   },
-  summaryCard: {
-    borderRadius: 16,
-    padding: 20,
-    alignItems: "center",
-  },
-  summaryValue: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 24,
-    letterSpacing: -0.5,
-  },
-  summaryLabel: {
-    fontFamily: "Inter_500Medium",
-    fontSize: 12,
-    color: Colors.light.textSecondary,
-    marginTop: 4,
-  },
-  summaryRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  summarySmall: {
-    flex: 1,
-    borderRadius: 14,
-    padding: 14,
-    alignItems: "center",
-  },
-  summarySmallValue: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 20,
-  },
-  summarySmallLabel: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 11,
-    color: Colors.light.textSecondary,
-    marginTop: 2,
-  },
-  modeRow: {
-    flexDirection: "row",
-    paddingHorizontal: 24,
-    gap: 8,
-    marginBottom: 16,
-  },
-  modeChip: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: "#FFF",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-  },
-  modeChipActive: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
-  },
-  modeChipText: {
-    fontFamily: "Inter_500Medium",
-    fontSize: 12,
-    color: Colors.light.textSecondary,
-  },
-  modeChipTextActive: {
-    color: "#FFF",
-  },
-  chartCard: {
+  heroCard: {
     marginHorizontal: 24,
-    backgroundColor: "#FFF",
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: "#F0F0F0",
-    marginBottom: 20,
+    backgroundColor: Colors.light.text,
+    borderRadius: 20,
+    padding: 24,
+    marginBottom: 24,
   },
-  chartTitle: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 14,
-    color: Colors.light.text,
-    marginBottom: 16,
-  },
-  chart: {
-    gap: 12,
-  },
-  barRow: {
+  heroTop: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    justifyContent: "space-between",
+    marginBottom: 12,
   },
-  barLabel: {
-    fontFamily: "Inter_400Regular",
+  heroLabel: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 13,
+    color: "rgba(255,255,255,0.5)",
+  },
+  heroBadge: {
+    backgroundColor: "rgba(255,255,255,0.12)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+  },
+  heroBadgeText: {
+    fontFamily: "Inter_500Medium",
     fontSize: 11,
-    color: Colors.light.textSecondary,
-    width: 90,
+    color: "rgba(255,255,255,0.7)",
   },
-  barTrack: {
-    flex: 1,
+  heroAmount: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 36,
+    color: "#FFFFFF",
+    letterSpacing: -1,
+    marginBottom: 16,
+  },
+  heroStats: {
+    flexDirection: "row",
+    gap: 20,
+  },
+  heroStat: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  heroDot: {
+    width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#F3F4F6",
-    overflow: "hidden",
   },
-  barFill: {
-    height: "100%",
-    borderRadius: 4,
-    backgroundColor: Colors.light.primary,
+  heroStatText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    color: "rgba(255,255,255,0.6)",
   },
-  barValue: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 11,
+  segmentWrap: {
+    paddingHorizontal: 24,
+    marginBottom: 20,
+  },
+  segmentRow: {
+    flexDirection: "row",
+    backgroundColor: "#EBEBEB",
+    borderRadius: 12,
+    padding: 3,
+  },
+  segment: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  segmentActive: {
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  segmentText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 13,
+    color: Colors.light.textSecondary,
+  },
+  segmentTextActive: {
     color: Colors.light.text,
-    width: 80,
+    fontFamily: "Inter_600SemiBold",
+  },
+  listWrap: {
+    marginHorizontal: 24,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    overflow: "hidden",
+    marginBottom: 20,
+  },
+  listItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F5F5F5",
+  },
+  listLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+  },
+  listDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  listLabel: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 14,
+    color: Colors.light.text,
+    flex: 1,
+  },
+  listRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  listBarTrack: {
+    flex: 1,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#F5F5F5",
+    overflow: "hidden",
+    maxWidth: 80,
+  },
+  listBarFill: {
+    height: "100%",
+    borderRadius: 3,
+  },
+  listValue: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    color: Colors.light.text,
+    minWidth: 70,
     textAlign: "right",
   },
-  chartEmpty: {
+  emptyWrap: {
     alignItems: "center",
-    paddingVertical: 30,
-    gap: 8,
+    paddingVertical: 48,
+    marginHorizontal: 24,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    marginBottom: 20,
+    gap: 6,
   },
-  chartEmptyText: {
+  emptyText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 15,
+    color: Colors.light.text,
+    marginTop: 8,
+  },
+  emptySubtext: {
     fontFamily: "Inter_400Regular",
     fontSize: 13,
     color: Colors.light.textSecondary,
   },
   exportBtn: {
     marginHorizontal: 24,
-    backgroundColor: Colors.light.primary,
+    backgroundColor: Colors.light.primary + "10",
     borderRadius: 14,
-    paddingVertical: 16,
+    paddingVertical: 15,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
-    shadowColor: Colors.light.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: Colors.light.primary + "20",
   },
   exportBtnText: {
     fontFamily: "Inter_600SemiBold",
-    fontSize: 15,
-    color: "#FFF",
+    fontSize: 14,
+    color: Colors.light.primary,
   },
 });
