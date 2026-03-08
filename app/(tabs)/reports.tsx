@@ -6,6 +6,7 @@ import {
   Pressable,
   Platform,
   Share,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +14,10 @@ import { useState, useMemo } from "react";
 import { useReceipts, PERSONAL } from "@/lib/receipt-context";
 import Colors from "@/constants/colors";
 import * as Haptics from "expo-haptics";
+import * as Print from "expo-print";
+import * as Sharing from "expo-sharing";
+import * as FileSystem from "expo-file-system";
+import * as XLSX from "xlsx";
 
 type ViewMode = "verksamhet" | "person" | "month";
 
@@ -117,32 +122,133 @@ export default function ReportsScreen() {
 
   const maxValue = useMemo(() => Math.max(...chartData.map((d) => d.value), 1), [chartData]);
 
-  const handleExport = async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    let text = "Fryshuset Kvittorapport\n";
-    text += "========================\n\n";
-    text += `Totalt belopp: ${formatAmount(totalAmount)} kr\n`;
-    text += `Antal kvitton: ${totalCount}\n`;
-    text += `Godkända: ${approvedCount}\n`;
-    text += `Väntande: ${pendingCount}\n\n`;
-    text += "--- Per verksamhet ---\n";
+  const buildHtml = () => {
+    let verksamhetRows = "";
     verksamheter.forEach((v) => {
-      const sum = receipts
-        .filter((r) => r.verksamhet === v)
-        .reduce((s, r) => s + r.amount, 0);
-      if (sum > 0) text += `${v}: ${formatAmount(sum)} kr\n`;
-    });
-    text += "\n--- Detaljerade kvitton ---\n";
-    receipts.forEach((r) => {
-      text += `\n${r.store || "Inköp"} | ${formatAmount(r.amount)} kr | ${r.verksamhet} | ${r.person} | ${new Date(r.date).toLocaleDateString("sv-SE")}\n`;
-      if (r.comment) text += `  Kommentar: ${r.comment}\n`;
+      const sum = receipts.filter((r) => r.verksamhet === v).reduce((s, r) => s + r.amount, 0);
+      if (sum > 0) {
+        verksamhetRows += `<tr><td style="padding:8px 12px;border-bottom:1px solid #eee">${v}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">${formatAmount(sum)} kr</td></tr>`;
+      }
     });
 
+    let receiptRows = "";
+    receipts.forEach((r) => {
+      receiptRows += `<tr>
+        <td style="padding:6px 12px;border-bottom:1px solid #f0f0f0;font-size:12px">${new Date(r.date).toLocaleDateString("sv-SE")}</td>
+        <td style="padding:6px 12px;border-bottom:1px solid #f0f0f0;font-size:12px">${r.store || "Inköp"}</td>
+        <td style="padding:6px 12px;border-bottom:1px solid #f0f0f0;font-size:12px">${r.verksamhet}</td>
+        <td style="padding:6px 12px;border-bottom:1px solid #f0f0f0;font-size:12px">${r.person}</td>
+        <td style="padding:6px 12px;border-bottom:1px solid #f0f0f0;font-size:12px;text-align:right">${formatAmount(r.amount)} kr</td>
+        <td style="padding:6px 12px;border-bottom:1px solid #f0f0f0;font-size:12px">${r.status === "approved" ? "Godkänd" : r.status === "pending" ? "Väntande" : "Nekad"}</td>
+      </tr>`;
+    });
+
+    return `<html><head><meta charset="utf-8"><style>
+      body{font-family:-apple-system,sans-serif;padding:24px;color:#1a1a1a}
+      h1{color:#E53935;font-size:22px;margin-bottom:4px}
+      .sub{color:#6B7280;font-size:13px;margin-bottom:24px}
+      .stats{display:flex;gap:12px;margin-bottom:24px}
+      .stat{background:#f5f5f5;border-radius:10px;padding:14px 18px;flex:1;text-align:center}
+      .stat-val{font-size:20px;font-weight:700}
+      .stat-label{font-size:11px;color:#6B7280;margin-top:4px}
+      table{width:100%;border-collapse:collapse;margin-top:8px}
+      th{text-align:left;padding:8px 12px;background:#f5f5f5;font-size:12px;color:#6B7280;font-weight:600}
+      th:last-child{text-align:right}
+      .section{font-size:14px;font-weight:600;margin-top:28px;margin-bottom:8px;color:#1a1a1a}
+    </style></head><body>
+      <h1>Fryshuset Kvittorapport</h1>
+      <div class="sub">${new Date().toLocaleDateString("sv-SE")}</div>
+      <div class="stats">
+        <div class="stat"><div class="stat-val" style="color:#E53935">${formatAmount(totalAmount)} kr</div><div class="stat-label">Totalt</div></div>
+        <div class="stat"><div class="stat-val">${totalCount}</div><div class="stat-label">Kvitton</div></div>
+        <div class="stat"><div class="stat-val" style="color:#22C55E">${approvedCount}</div><div class="stat-label">Godkända</div></div>
+        <div class="stat"><div class="stat-val" style="color:#F59E0B">${pendingCount}</div><div class="stat-label">Väntande</div></div>
+      </div>
+      <div class="section">Per verksamhet</div>
+      <table><thead><tr><th>Verksamhet</th><th style="text-align:right">Belopp</th></tr></thead><tbody>${verksamhetRows}</tbody></table>
+      <div class="section">Alla kvitton</div>
+      <table><thead><tr><th>Datum</th><th>Butik</th><th>Verksamhet</th><th>Person</th><th style="text-align:right">Belopp</th><th>Status</th></tr></thead><tbody>${receiptRows}</tbody></table>
+    </body></html>`;
+  };
+
+  const handleExportPdf = async () => {
     try {
-      await Share.share({ message: text, title: "Kvittorapport" });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const html = buildHtml();
+      const { uri } = await Print.printToFileAsync({ html });
+      if (Platform.OS === "web") {
+        await Print.printAsync({ html });
+      } else {
+        await Sharing.shareAsync(uri, { mimeType: "application/pdf", dialogTitle: "Kvittorapport" });
+      }
     } catch (e) {
-      console.error("Share error:", e);
+      console.error("PDF export error:", e);
+      Alert.alert("Fel", "Kunde inte exportera PDF.");
     }
+  };
+
+  const handleExportExcel = async () => {
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const data = receipts.map((r) => ({
+        Datum: new Date(r.date).toLocaleDateString("sv-SE"),
+        Butik: r.store || "Inköp",
+        Verksamhet: r.verksamhet,
+        Person: r.person,
+        Belopp: r.amount,
+        Status: r.status === "approved" ? "Godkänd" : r.status === "pending" ? "Väntande" : "Nekad",
+        Kommentar: r.comment || "",
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Kvitton");
+
+      const summaryData = verksamheter.map((v) => ({
+        Verksamhet: v,
+        Antal: receipts.filter((r) => r.verksamhet === v).length,
+        Belopp: receipts.filter((r) => r.verksamhet === v).reduce((s, r) => s + r.amount, 0),
+      }));
+      const ws2 = XLSX.utils.json_to_sheet(summaryData);
+      XLSX.utils.book_append_sheet(wb, ws2, "Summering");
+
+      const wbout = XLSX.write(wb, { type: "base64", bookType: "xlsx" });
+
+      if (Platform.OS === "web") {
+        const binary = atob(wbout);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "kvittorapport.xlsx";
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        const fileUri = FileSystem.cacheDirectory + "kvittorapport.xlsx";
+        await FileSystem.writeAsStringAsync(fileUri, wbout, { encoding: FileSystem.EncodingType.Base64 });
+        await Sharing.shareAsync(fileUri, {
+          mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          dialogTitle: "Kvittorapport",
+        });
+      }
+    } catch (e) {
+      console.error("Excel export error:", e);
+      Alert.alert("Fel", "Kunde inte exportera Excel-fil.");
+    }
+  };
+
+  const handleExport = () => {
+    Alert.alert(
+      "Exportera rapport",
+      "Välj format",
+      [
+        { text: "Avbryt", style: "cancel" },
+        { text: "PDF", onPress: handleExportPdf },
+        { text: "Excel", onPress: handleExportExcel },
+      ]
+    );
   };
 
   const modes: { key: ViewMode; label: string }[] = [
