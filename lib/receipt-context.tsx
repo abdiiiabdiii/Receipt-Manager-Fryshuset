@@ -70,6 +70,7 @@ interface ReceiptContextValue {
   removeRegisteredUser: (id: string) => Promise<void>;
   inviteCodes: InviteCode[];
   generateInviteCode: () => Promise<string>;
+  removeInviteCode: (code: string) => Promise<void>;
 }
 
 const ReceiptContext = createContext<ReceiptContextValue | null>(null);
@@ -185,6 +186,12 @@ export function ReceiptProvider({ children }: { children: ReactNode }) {
     return code;
   }, [inviteCodes]);
 
+  const removeInviteCode = useCallback(async (code: string) => {
+    const updated = inviteCodes.filter((c) => c.code !== code);
+    setInviteCodes(updated);
+    await AsyncStorage.setItem(INVITE_CODES_KEY, JSON.stringify(updated));
+  }, [inviteCodes]);
+
   const pendingCount = useMemo(() => receipts.filter((r) => r.status === "pending").length, [receipts]);
 
   const value = useMemo(
@@ -192,12 +199,12 @@ export function ReceiptProvider({ children }: { children: ReactNode }) {
       receipts, isLoading, addReceipt, updateReceipt, deleteReceipt, clearAll, pendingCount,
       verksamheter, addVerksamhet, removeVerksamhet,
       registeredUsers, addRegisteredUser, removeRegisteredUser,
-      inviteCodes, generateInviteCode,
+      inviteCodes, generateInviteCode, removeInviteCode,
     }),
     [receipts, isLoading, addReceipt, updateReceipt, deleteReceipt, clearAll, pendingCount,
       verksamheter, addVerksamhet, removeVerksamhet,
       registeredUsers, addRegisteredUser, removeRegisteredUser,
-      inviteCodes, generateInviteCode]
+      inviteCodes, generateInviteCode, removeInviteCode]
   );
 
   return <ReceiptContext.Provider value={value}>{children}</ReceiptContext.Provider>;

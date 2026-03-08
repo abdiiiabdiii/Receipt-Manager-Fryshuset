@@ -24,7 +24,7 @@ export default function UsersDetailScreen() {
   const insets = useSafeAreaInsets();
   const {
     receipts, registeredUsers, removeRegisteredUser,
-    inviteCodes, generateInviteCode,
+    inviteCodes, generateInviteCode, removeInviteCode,
   } = useReceipts();
   const webTopInset = Platform.OS === "web" ? 67 : 0;
 
@@ -42,7 +42,13 @@ export default function UsersDetailScreen() {
     })),
   ];
 
+  const hasActiveCode = inviteCodes.some((c) => !c.used);
+
   const handleGenerateCode = async () => {
+    if (hasActiveCode) {
+      Alert.alert("Aktiv kod finns", "Ta bort den aktiva koden innan du genererar en ny.");
+      return;
+    }
     const code = await generateInviteCode();
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert(
@@ -56,6 +62,24 @@ export default function UsersDetailScreen() {
             try {
               await Share.share({ message: `Inbjudningskod till Fryshuset Staff: ${code}` });
             } catch {}
+          },
+        },
+      ]
+    );
+  };
+
+  const handleRemoveCode = (code: string) => {
+    Alert.alert(
+      "Ta bort kod",
+      `Vill du ta bort inbjudningskoden "${code}"?`,
+      [
+        { text: "Avbryt", style: "cancel" },
+        {
+          text: "Ta bort",
+          style: "destructive",
+          onPress: async () => {
+            await removeInviteCode(code);
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
           },
         },
       ]
@@ -100,15 +124,20 @@ export default function UsersDetailScreen() {
         contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable style={styles.inviteCard} onPress={handleGenerateCode}>
+        <Pressable
+          style={[styles.inviteCard, hasActiveCode && { opacity: 0.5 }]}
+          onPress={handleGenerateCode}
+        >
           <View style={styles.inviteIcon}>
             <Ionicons name="mail-open" size={22} color={Colors.light.primary} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.inviteTitle}>Bjud in ny användare</Text>
-            <Text style={styles.inviteDesc}>Generera en inbjudningskod</Text>
+            <Text style={styles.inviteDesc}>
+              {hasActiveCode ? "Ta bort aktiv kod först" : "Generera en inbjudningskod"}
+            </Text>
           </View>
-          <Ionicons name="add-circle" size={24} color={Colors.light.primary} />
+          <Ionicons name="add-circle" size={24} color={hasActiveCode ? "#D1D5DB" : Colors.light.primary} />
         </Pressable>
 
         {inviteCodes.length > 0 && (
@@ -132,6 +161,13 @@ export default function UsersDetailScreen() {
                         {c.used ? "Använd" : "Aktiv"}
                       </Text>
                     </View>
+                    <Pressable
+                      onPress={() => handleRemoveCode(c.code)}
+                      hitSlop={8}
+                      style={styles.codeDeleteBtn}
+                    >
+                      <Ionicons name="close-circle" size={18} color="#D1D5DB" />
+                    </Pressable>
                   </View>
                 </View>
               ))}
@@ -296,6 +332,9 @@ const styles = StyleSheet.create({
   },
   statusTextUsed: {
     color: Colors.light.textSecondary,
+  },
+  codeDeleteBtn: {
+    padding: 4,
   },
   divider: {
     height: 1,
