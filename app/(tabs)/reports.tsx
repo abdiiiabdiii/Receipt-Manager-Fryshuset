@@ -280,7 +280,7 @@ export default function ReportsScreen() {
         onPress={handleExport}
       >
         <Ionicons name="share-outline" size={18} color={Colors.light.primary} />
-        <Text style={styles.exportBtnText}>Exportera rapport</Text>
+        <Text style={styles.exportBtnText}>Exportera</Text>
       </Pressable>
     </ScrollView>
   );
