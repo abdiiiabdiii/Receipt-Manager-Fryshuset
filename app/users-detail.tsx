@@ -11,6 +11,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { useState } from "react";
 import { useReceipts, PERSONAL } from "@/lib/receipt-context";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
@@ -27,6 +28,7 @@ export default function UsersDetailScreen() {
     inviteCodes, generateInviteCode, removeInviteCode,
   } = useReceipts();
   const webTopInset = Platform.OS === "web" ? 67 : 0;
+  const [isEditing, setIsEditing] = useState(false);
 
   const allUsers = [
     ...PERSONAL.map((name, i) => ({
@@ -175,18 +177,28 @@ export default function UsersDetailScreen() {
           </>
         )}
 
-        <Text style={styles.sectionLabel}>ALLA ANVÄNDARE ({allUsers.length})</Text>
+        <View style={styles.sectionRow}>
+          <Text style={styles.sectionLabel}>ALLA ANVÄNDARE ({allUsers.length})</Text>
+          <Pressable onPress={() => setIsEditing(!isEditing)} style={styles.editBtn}>
+            <Ionicons name={isEditing ? "checkmark" : "create-outline"} size={14} color="#FFF" />
+            <Text style={styles.editBtnText}>{isEditing ? "Klar" : "Redigera"}</Text>
+          </Pressable>
+        </View>
 
         {allUsers.map((user, idx) => {
           const receiptCount = receipts.filter((r) => r.person === user.name).length;
           const color = getColor(idx);
 
           return (
-            <Pressable
-              key={user.id}
-              style={styles.userCard}
-              onLongPress={() => handleRemoveUser(user)}
-            >
+            <View key={user.id} style={styles.userCard}>
+              {isEditing && (
+                <Pressable
+                  onPress={() => handleRemoveUser(user)}
+                  style={styles.deleteCircle}
+                >
+                  <Ionicons name="remove-circle" size={22} color={Colors.light.error} />
+                </Pressable>
+              )}
               <View style={[styles.avatar, { backgroundColor: color + "15" }]}>
                 <Text style={[styles.avatarText, { color }]}>{user.name[0]}</Text>
               </View>
@@ -202,7 +214,7 @@ export default function UsersDetailScreen() {
                   <Text style={styles.staffBadgeText}>Personal</Text>
                 </View>
               )}
-            </Pressable>
+            </View>
           );
         })}
       </ScrollView>
@@ -220,9 +232,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingBottom: 12,
-    backgroundColor: Colors.light.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
+    backgroundColor: Colors.light.background,
   },
   backBtn: {
     width: 36,
@@ -269,14 +279,33 @@ const styles = StyleSheet.create({
     color: Colors.light.textSecondary,
     marginTop: 2,
   },
+  sectionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    marginTop: 20,
+    marginBottom: 10,
+  },
   sectionLabel: {
     fontFamily: "Inter_600SemiBold",
     fontSize: 12,
     color: Colors.light.textSecondary,
     letterSpacing: 0.5,
-    paddingHorizontal: 20,
-    marginTop: 20,
-    marginBottom: 10,
+  },
+  editBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: Colors.light.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  editBtnText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    color: "#FFF",
   },
   codesCard: {
     marginHorizontal: 20,
@@ -380,6 +409,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.light.textSecondary,
     marginTop: 3,
+  },
+  deleteCircle: {
+    marginRight: -4,
   },
   staffBadge: {
     backgroundColor: Colors.light.primary + "10",
