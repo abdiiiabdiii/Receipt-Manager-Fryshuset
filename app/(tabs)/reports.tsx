@@ -17,7 +17,6 @@ import * as Haptics from "expo-haptics";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import * as FileSystem from "expo-file-system";
-import * as XLSX from "xlsx";
 
 type ViewMode = "verksamhet" | "person" | "month";
 
@@ -190,46 +189,36 @@ export default function ReportsScreen() {
   const handleExportExcel = async () => {
     try {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      const data = receipts.map((r) => ({
-        Datum: new Date(r.date).toLocaleDateString("sv-SE"),
-        Butik: r.store || "Inköp",
-        Verksamhet: r.verksamhet,
-        Person: r.person,
-        Belopp: r.amount,
-        Status: r.status === "approved" ? "Godkänd" : r.status === "pending" ? "Väntande" : "Nekad",
-        Kommentar: r.comment || "",
-      }));
 
-      const ws = XLSX.utils.json_to_sheet(data);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Kvitton");
+      const BOM = "\uFEFF";
+      const header = "Datum;Butik;Verksamhet;Person;Belopp;Status";
+      const rows = receipts.map((r) => {
+        const datum = new Date(r.date).toISOString().split("T")[0];
+        const butik = r.store || "Inköp";
+        const belopp = Math.round(r.amount);
+        const status = r.status === "approved" ? "Godkänd" : r.status === "pending" ? "Väntande" : "Nekad";
+        return `${datum};${butik};${r.verksamhet};${r.person};${belopp};${status}`;
+      });
 
-      const summaryData = verksamheter.map((v) => ({
-        Verksamhet: v,
-        Antal: receipts.filter((r) => r.verksamhet === v).length,
-        Belopp: receipts.filter((r) => r.verksamhet === v).reduce((s, r) => s + r.amount, 0),
-      }));
-      const ws2 = XLSX.utils.json_to_sheet(summaryData);
-      XLSX.utils.book_append_sheet(wb, ws2, "Summering");
+      const total = receipts.reduce((s, r) => s + Math.round(r.amount), 0);
+      rows.push("");
+      rows.push(`;;;;Total;${total}`);
 
-      const wbout = XLSX.write(wb, { type: "base64", bookType: "xlsx" });
+      const csv = BOM + [header, ...rows].join("\n");
 
       if (Platform.OS === "web") {
-        const binary = atob(wbout);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "kvittorapport.xlsx";
+        a.download = "kvittorapport.csv";
         a.click();
         URL.revokeObjectURL(url);
       } else {
-        const fileUri = FileSystem.cacheDirectory + "kvittorapport.xlsx";
-        await FileSystem.writeAsStringAsync(fileUri, wbout, { encoding: FileSystem.EncodingType.Base64 });
+        const fileUri = FileSystem.cacheDirectory + "kvittorapport.csv";
+        await FileSystem.writeAsStringAsync(fileUri, csv, { encoding: FileSystem.EncodingType.UTF8 });
         await Sharing.shareAsync(fileUri, {
-          mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          mimeType: "text/csv",
           dialogTitle: "Kvittorapport",
         });
       }
