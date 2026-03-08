@@ -202,21 +202,6 @@ export default function ReceiptDetailScreen() {
                 </Text>
               </Pressable>
             )}
-            {receipt.status !== "archived" && (
-              <Pressable
-                style={({ pressed }) => [
-                  styles.actionBtn,
-                  { backgroundColor: "#F3F4F6", borderColor: "#E5E7EB" },
-                  pressed && { opacity: 0.8 },
-                ]}
-                onPress={() => handleStatusChange("archived")}
-              >
-                <Ionicons name="archive" size={18} color="#6B7280" />
-                <Text style={[styles.actionBtnText, { color: "#6B7280" }]}>
-                  Arkivera
-                </Text>
-              </Pressable>
-            )}
             {receipt.status !== "pending" && (
               <Pressable
                 style={({ pressed }) => [
@@ -232,19 +217,21 @@ export default function ReceiptDetailScreen() {
                 </Text>
               </Pressable>
             )}
+            <Pressable
+              style={({ pressed }) => [
+                styles.actionBtn,
+                { backgroundColor: "#FEF2F2", borderColor: "#FECACA" },
+                pressed && { opacity: 0.8 },
+              ]}
+              onPress={handleDelete}
+            >
+              <Ionicons name="trash-outline" size={18} color={Colors.light.error} />
+              <Text style={[styles.actionBtnText, { color: Colors.light.error }]}>
+                Ta bort
+              </Text>
+            </Pressable>
           </View>
         </View>
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.deleteBtn,
-            pressed && { opacity: 0.8 },
-          ]}
-          onPress={handleDelete}
-        >
-          <Ionicons name="trash-outline" size={18} color={Colors.light.error} />
-          <Text style={styles.deleteBtnText}>Ta bort kvitto</Text>
-        </Pressable>
       </View>
     </ScrollView>
   );
@@ -406,22 +393,6 @@ const styles = StyleSheet.create({
   actionBtnText: {
     fontFamily: "Inter_600SemiBold",
     fontSize: 12,
-  },
-  deleteBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#FECACA",
-    backgroundColor: "#FEF2F2",
-  },
-  deleteBtnText: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 14,
-    color: Colors.light.error,
   },
   notFound: {
     flex: 1,
