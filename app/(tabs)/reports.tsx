@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   heroLabel: {
     fontFamily: "Inter_500Medium",
     fontSize: 13,
-    color: "rgba(255,255,255,0.5)",
+    color: "rgba(255,255,255,0.85)",
   },
   heroBadge: {
     backgroundColor: "rgba(255,255,255,0.12)",
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   heroBadgeText: {
     fontFamily: "Inter_500Medium",
     fontSize: 11,
-    color: "rgba(255,255,255,0.7)",
+    color: "rgba(255,255,255,0.9)",
   },
   heroAmount: {
     fontFamily: "Inter_700Bold",
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   heroStatText: {
     fontFamily: "Inter_400Regular",
     fontSize: 13,
-    color: "rgba(255,255,255,0.6)",
+    color: "rgba(255,255,255,0.9)",
   },
   segmentWrap: {
     paddingHorizontal: 24,
