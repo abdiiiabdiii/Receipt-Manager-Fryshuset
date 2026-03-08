@@ -42,6 +42,14 @@ function RootLayoutNav() {
           headerTitleStyle: { fontFamily: "Inter_600SemiBold", fontSize: 17 },
         }}
       />
+      <Stack.Screen
+        name="verksamhet-detail"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="users-detail"
+        options={{ headerShown: false }}
+      />
     </Stack>
   );
 }
