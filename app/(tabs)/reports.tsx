@@ -289,7 +289,7 @@ export default function ReportsScreen() {
           </View>
           {selectedItems.length > 0 && (
             <View style={styles.heroStat}>
-              <Ionicons name="close-circle" size={14} color={Colors.light.textSecondary} />
+              <Ionicons name="close-circle" size={14} color="rgba(255,255,255,0.7)" />
               <Text style={styles.heroStatText}>Visa alla</Text>
             </View>
           )}
@@ -396,54 +396,43 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     marginHorizontal: 24,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 24,
-    padding: 28,
+    backgroundColor: Colors.light.primary,
+    borderRadius: 20,
+    padding: 24,
     marginBottom: 24,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    overflow: "hidden",
   },
   heroTop: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 8,
+    marginBottom: 12,
   },
   heroLabel: {
-    fontFamily: "Inter_600SemiBold",
+    fontFamily: "Inter_500Medium",
     fontSize: 13,
-    color: Colors.light.textSecondary,
-    letterSpacing: 0.3,
+    color: "rgba(255,255,255,0.85)",
   },
   heroBadge: {
-    backgroundColor: Colors.light.primary + "12",
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 20,
   },
   heroBadgeText: {
-    fontFamily: "Inter_600SemiBold",
+    fontFamily: "Inter_500Medium",
     fontSize: 11,
-    color: Colors.light.primary,
+    color: "rgba(255,255,255,0.9)",
   },
   heroAmount: {
     fontFamily: "Inter_700Bold",
-    fontSize: 40,
-    color: Colors.light.text,
-    letterSpacing: -1.5,
-    marginBottom: 20,
+    fontSize: 36,
+    color: "#FFFFFF",
+    letterSpacing: -1,
+    marginBottom: 16,
   },
   heroStats: {
     flexDirection: "row",
-    gap: 16,
-    backgroundColor: "#F9FAFB",
-    marginHorizontal: -28,
-    marginBottom: -28,
-    paddingHorizontal: 28,
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: "#F0F0F0",
+    gap: 20,
   },
   heroStat: {
     flexDirection: "row",
@@ -458,7 +447,7 @@ const styles = StyleSheet.create({
   heroStatText: {
     fontFamily: "Inter_400Regular",
     fontSize: 13,
-    color: Colors.light.textSecondary,
+    color: "rgba(255,255,255,0.9)",
   },
   segmentWrap: {
     paddingHorizontal: 24,
