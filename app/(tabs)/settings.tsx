@@ -7,13 +7,15 @@ import {
   Switch,
   Alert,
   Platform,
+  TextInput,
+  Share,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
-import { useReceipts, VERKSAMHETER, PERSONAL } from "@/lib/receipt-context";
+import { useReceipts, PERSONAL } from "@/lib/receipt-context";
 import Colors from "@/constants/colors";
 
 const ADMIN_KEY = "@fryshuset_is_admin";
@@ -49,7 +51,7 @@ function SettingsRow({
       </View>
       <View style={styles.settingsRowContent}>
         <Text style={styles.settingsRowLabel}>{label}</Text>
-        {value && <Text style={styles.settingsRowValue}>{value}</Text>}
+        {value ? <Text style={styles.settingsRowValue}>{value}</Text> : null}
       </View>
       {rightElement || (showArrow && onPress && (
         <Ionicons name="chevron-forward" size={16} color="#D1D5DB" />
@@ -64,12 +66,17 @@ function SectionHeader({ title }: { title: string }) {
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
-  const { receipts, clearAll } = useReceipts();
+  const {
+    receipts, clearAll,
+    verksamheter, addVerksamhet, removeVerksamhet,
+    registeredUsers, inviteCodes, generateInviteCode,
+  } = useReceipts();
   const [isAdmin, setIsAdmin] = useState(false);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [autoBackup, setAutoBackup] = useState(false);
-  const [darkMode, setDarkMode] = useState(false);
   const webTopInset = Platform.OS === "web" ? 67 : 0;
+  const [newVerksamhet, setNewVerksamhet] = useState("");
+  const [showAddVerksamhet, setShowAddVerksamhet] = useState(false);
+  const [showUsers, setShowUsers] = useState(false);
+  const [showInviteCodes, setShowInviteCodes] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(ADMIN_KEY).then((val) => {
@@ -104,24 +111,51 @@ export default function SettingsScreen() {
     );
   };
 
-  const handleExportData = () => {
-    Alert.alert("Exportera data", `${receipts.length} kvitton redo att exporteras.\n\nDenna funktion kommer snart.`);
+  const handleGenerateCode = async () => {
+    const code = await generateInviteCode();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Alert.alert(
+      "Inbjudningskod skapad",
+      `Kod: ${code}\n\nDela denna kod med den nya användaren.`,
+      [
+        { text: "OK" },
+        {
+          text: "Dela",
+          onPress: async () => {
+            try {
+              await Share.share({ message: `Inbjudningskod till Fryshuset Staff: ${code}` });
+            } catch {}
+          },
+        },
+      ]
+    );
   };
 
-  const handleResetSettings = () => {
+  const handleAddVerksamhet = async () => {
+    const trimmed = newVerksamhet.trim();
+    if (!trimmed) return;
+    if (verksamheter.includes(trimmed)) {
+      Alert.alert("Finns redan", `"${trimmed}" finns redan i listan.`);
+      return;
+    }
+    await addVerksamhet(trimmed);
+    setNewVerksamhet("");
+    setShowAddVerksamhet(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  const handleRemoveVerksamhet = (name: string) => {
     Alert.alert(
-      "Återställ inställningar",
-      "Alla inställningar återställs till standardvärden.",
+      "Ta bort verksamhet",
+      `Vill du ta bort "${name}"?`,
       [
         { text: "Avbryt", style: "cancel" },
         {
-          text: "Återställ",
+          text: "Ta bort",
           style: "destructive",
-          onPress: () => {
-            setNotificationsEnabled(true);
-            setAutoBackup(false);
-            setDarkMode(false);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          onPress: async () => {
+            await removeVerksamhet(name);
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
           },
         },
       ]
@@ -169,76 +203,140 @@ export default function SettingsScreen() {
 
       {isAdmin ? (
         <>
-          <SectionHeader title="ADMINISTRATION" />
+          <SectionHeader title="PERSONAL" />
           <View style={styles.card}>
             <SettingsRow
+              icon="key"
+              iconColor="#F59E0B"
+              label="Generera inbjudningskod"
+              onPress={handleGenerateCode}
+            />
+            {inviteCodes.length > 0 && (
+              <>
+                <View style={styles.divider} />
+                <SettingsRow
+                  icon="list"
+                  iconColor="#8B5CF6"
+                  label="Inbjudningskoder"
+                  value={`${inviteCodes.filter((c) => !c.used).length} aktiva`}
+                  onPress={() => setShowInviteCodes(!showInviteCodes)}
+                />
+                {showInviteCodes && (
+                  <View style={styles.subList}>
+                    {inviteCodes.map((c) => (
+                      <View key={c.code} style={styles.subListItem}>
+                        <View style={styles.codeRow}>
+                          <Text style={[styles.codeText, c.used && styles.codeUsed]}>{c.code}</Text>
+                          <Text style={styles.codeBadge}>
+                            {c.used ? "Använd" : "Aktiv"}
+                          </Text>
+                        </View>
+                        <Text style={styles.subListMeta}>
+                          {new Date(c.createdAt).toLocaleDateString("sv-SE")}
+                          {c.usedBy ? ` · ${c.usedBy}` : ""}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </>
+            )}
+            <View style={styles.divider} />
+            <SettingsRow
               icon="people"
-              label="Personal"
-              value={`${PERSONAL.length} personer`}
-              onPress={() => Alert.alert("Personal", PERSONAL.join("\n"))}
+              label="Registrerade användare"
+              value={`${PERSONAL.length + registeredUsers.length} personer`}
+              onPress={() => setShowUsers(!showUsers)}
             />
+            {showUsers && (
+              <View style={styles.subList}>
+                {PERSONAL.map((name) => (
+                  <View key={name} style={styles.subListItem}>
+                    <View style={styles.userRow}>
+                      <View style={styles.userAvatar}>
+                        <Text style={styles.userAvatarText}>{name[0]}</Text>
+                      </View>
+                      <View>
+                        <Text style={styles.subListText}>{name}</Text>
+                        <Text style={styles.subListMeta}>Personal</Text>
+                      </View>
+                    </View>
+                  </View>
+                ))}
+                {registeredUsers.map((user) => (
+                  <View key={user.id} style={styles.subListItem}>
+                    <View style={styles.userRow}>
+                      <View style={styles.userAvatar}>
+                        <Text style={styles.userAvatarText}>{user.name[0]}</Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.subListText}>{user.name}</Text>
+                        <Text style={styles.subListMeta}>{user.email}</Text>
+                      </View>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          <SectionHeader title="VERKSAMHETER" />
+          <View style={styles.card}>
+            {verksamheter.map((v, i) => (
+              <View key={v}>
+                {i > 0 && <View style={styles.divider} />}
+                <View style={styles.verksamhetRow}>
+                  <View style={[styles.settingsIconWrap, { backgroundColor: Colors.light.primary + "15" }]}>
+                    <Ionicons name="business" size={18} color={Colors.light.primary} />
+                  </View>
+                  <Text style={[styles.settingsRowLabel, { flex: 1 }]}>{v}</Text>
+                  <Pressable
+                    onPress={() => handleRemoveVerksamhet(v)}
+                    hitSlop={8}
+                  >
+                    <Ionicons name="close-circle" size={20} color="#D1D5DB" />
+                  </Pressable>
+                </View>
+              </View>
+            ))}
             <View style={styles.divider} />
-            <SettingsRow
-              icon="business"
-              label="Verksamheter"
-              value={`${VERKSAMHETER.length} st`}
-              onPress={() => Alert.alert("Verksamheter", VERKSAMHETER.join("\n"))}
-            />
-            <View style={styles.divider} />
-            <SettingsRow
-              icon="receipt"
-              label="Totalt antal kvitton"
-              value={String(receipts.length)}
-              showArrow={false}
-            />
-            <View style={styles.divider} />
-            <SettingsRow
-              icon="download-outline"
-              iconColor="#3B82F6"
-              label="Exportera all data"
-              onPress={handleExportData}
-            />
+            {showAddVerksamhet ? (
+              <View style={styles.addVerksamhetForm}>
+                <TextInput
+                  style={styles.addVerksamhetInput}
+                  placeholder="Namn på verksamhet..."
+                  placeholderTextColor="#9CA3AF"
+                  value={newVerksamhet}
+                  onChangeText={setNewVerksamhet}
+                  autoFocus
+                  onSubmitEditing={handleAddVerksamhet}
+                />
+                <Pressable
+                  style={[styles.addVerksamhetBtn, !newVerksamhet.trim() && { opacity: 0.4 }]}
+                  onPress={handleAddVerksamhet}
+                  disabled={!newVerksamhet.trim()}
+                >
+                  <Ionicons name="checkmark" size={18} color="#FFF" />
+                </Pressable>
+                <Pressable
+                  style={styles.cancelVerksamhetBtn}
+                  onPress={() => { setShowAddVerksamhet(false); setNewVerksamhet(""); }}
+                >
+                  <Ionicons name="close" size={18} color="#6B7280" />
+                </Pressable>
+              </View>
+            ) : (
+              <SettingsRow
+                icon="add-circle"
+                iconColor={Colors.light.success}
+                label="Lägg till verksamhet"
+                onPress={() => setShowAddVerksamhet(true)}
+              />
+            )}
           </View>
 
           <SectionHeader title="SYSTEMHANTERING" />
           <View style={styles.card}>
-            <SettingsRow
-              icon="notifications"
-              iconColor="#F59E0B"
-              label="Notifieringar"
-              rightElement={
-                <Switch
-                  value={notificationsEnabled}
-                  onValueChange={(v) => { setNotificationsEnabled(v); Haptics.selectionAsync(); }}
-                  trackColor={{ false: "#E5E7EB", true: Colors.light.primary + "60" }}
-                  thumbColor={notificationsEnabled ? Colors.light.primary : "#FFF"}
-                />
-              }
-              showArrow={false}
-            />
-            <View style={styles.divider} />
-            <SettingsRow
-              icon="cloud-upload"
-              iconColor="#8B5CF6"
-              label="Automatisk säkerhetskopiering"
-              rightElement={
-                <Switch
-                  value={autoBackup}
-                  onValueChange={(v) => { setAutoBackup(v); Haptics.selectionAsync(); }}
-                  trackColor={{ false: "#E5E7EB", true: Colors.light.primary + "60" }}
-                  thumbColor={autoBackup ? Colors.light.primary : "#FFF"}
-                />
-              }
-              showArrow={false}
-            />
-            <View style={styles.divider} />
-            <SettingsRow
-              icon="refresh"
-              iconColor="#6B7280"
-              label="Återställ inställningar"
-              onPress={handleResetSettings}
-            />
-            <View style={styles.divider} />
             <SettingsRow
               icon="trash"
               iconColor={Colors.light.error}
@@ -469,5 +567,110 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: "#F3F4F6",
     marginLeft: 62,
+  },
+  subList: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  subListItem: {
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F3F4F6",
+  },
+  subListText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 13,
+    color: Colors.light.text,
+  },
+  subListMeta: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: Colors.light.textSecondary,
+    marginTop: 2,
+  },
+  userRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  userAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: Colors.light.primary + "15",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  userAvatarText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    color: Colors.light.primary,
+  },
+  codeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  codeText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 14,
+    color: Colors.light.text,
+    letterSpacing: 1,
+  },
+  codeUsed: {
+    color: Colors.light.textSecondary,
+    textDecorationLine: "line-through",
+  },
+  codeBadge: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 10,
+    color: Colors.light.success,
+    backgroundColor: Colors.light.success + "15",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: "hidden",
+  },
+  verksamhetRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 12,
+  },
+  addVerksamhetForm: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  addVerksamhetInput: {
+    flex: 1,
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    color: Colors.light.text,
+    backgroundColor: Colors.light.background,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
+  addVerksamhetBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: Colors.light.success,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelVerksamhetBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "#F3F4F6",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

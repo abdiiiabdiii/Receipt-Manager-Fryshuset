@@ -10,7 +10,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useMemo } from "react";
-import { useReceipts, VERKSAMHETER, PERSONAL } from "@/lib/receipt-context";
+import { useReceipts, PERSONAL } from "@/lib/receipt-context";
 import Colors from "@/constants/colors";
 import * as Haptics from "expo-haptics";
 
@@ -52,7 +52,7 @@ function BarChart({ data, maxValue }: { data: { label: string; value: number }[]
 
 export default function ReportsScreen() {
   const insets = useSafeAreaInsets();
-  const { receipts } = useReceipts();
+  const { receipts, verksamheter } = useReceipts();
   const [viewMode, setViewMode] = useState<ViewMode>("verksamhet");
   const webTopInset = Platform.OS === "web" ? 67 : 0;
 
@@ -73,7 +73,7 @@ export default function ReportsScreen() {
 
   const chartData = useMemo(() => {
     if (viewMode === "verksamhet") {
-      return VERKSAMHETER.map((v) => ({
+      return verksamheter.map((v) => ({
         label: v,
         value: receipts
           .filter((r) => r.verksamhet === v)
@@ -109,7 +109,7 @@ export default function ReportsScreen() {
     text += `Godkända: ${approvedCount}\n`;
     text += `Väntande: ${pendingCount}\n\n`;
     text += "--- Per verksamhet ---\n";
-    VERKSAMHETER.forEach((v) => {
+    verksamheter.forEach((v) => {
       const sum = receipts
         .filter((r) => r.verksamhet === v)
         .reduce((s, r) => s + r.amount, 0);

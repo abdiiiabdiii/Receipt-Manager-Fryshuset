@@ -12,11 +12,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useState, useMemo } from "react";
-import { useReceipts, Receipt, VERKSAMHETER } from "@/lib/receipt-context";
+import { useReceipts, Receipt } from "@/lib/receipt-context";
 import Colors from "@/constants/colors";
 import * as Haptics from "expo-haptics";
-
-const FILTER_OPTIONS = ["Alla", ...VERKSAMHETER];
 const SORT_OPTIONS = ["Senaste", "Äldsta", "Högst belopp", "Lägst belopp"] as const;
 
 function formatDate(iso: string) {
@@ -113,7 +111,8 @@ function ReceiptCard({ receipt }: { receipt: Receipt }) {
 
 export default function ReceiptsScreen() {
   const insets = useSafeAreaInsets();
-  const { receipts } = useReceipts();
+  const { receipts, verksamheter } = useReceipts();
+  const FILTER_OPTIONS = ["Alla", ...verksamheter];
   const [search, setSearch] = useState("");
   const [filterIdx, setFilterIdx] = useState(0);
   const [sortIdx, setSortIdx] = useState(0);

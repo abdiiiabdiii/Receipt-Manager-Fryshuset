@@ -15,7 +15,7 @@ import { useState } from "react";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as Haptics from "expo-haptics";
-import { useReceipts, VERKSAMHETER, PERSONAL } from "@/lib/receipt-context";
+import { useReceipts, PERSONAL } from "@/lib/receipt-context";
 import Colors from "@/constants/colors";
 
 function DropdownSelector({
@@ -87,7 +87,7 @@ function DropdownSelector({
 }
 
 export default function AddReceiptScreen() {
-  const { addReceipt } = useReceipts();
+  const { addReceipt, verksamheter } = useReceipts();
   const [imageUri, setImageUri] = useState("");
   const [store, setStore] = useState("");
   const [amount, setAmount] = useState("");
@@ -247,7 +247,7 @@ export default function AddReceiptScreen() {
 
           <DropdownSelector
             label="Verksamhet *"
-            options={VERKSAMHETER}
+            options={verksamheter}
             value={verksamhet}
             onChange={setVerksamhet}
           />
