@@ -273,6 +273,32 @@ export default function SettingsScreen() {
           </View>
         </>
       )}
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.logoutBtn,
+          pressed && { opacity: 0.85 },
+        ]}
+        onPress={() => {
+          Alert.alert(
+            "Logga ut",
+            "Vill du logga ut från Fryshuset Staff?",
+            [
+              { text: "Avbryt", style: "cancel" },
+              {
+                text: "Logga ut",
+                style: "destructive",
+                onPress: () => {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                },
+              },
+            ]
+          );
+        }}
+      >
+        <Ionicons name="log-out-outline" size={18} color={Colors.light.error} />
+        <Text style={styles.logoutText}>Logga ut</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -392,5 +418,24 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: "#F3F4F6",
     marginLeft: 62,
+  },
+  logoutBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginHorizontal: 24,
+    marginTop: 8,
+    marginBottom: 20,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: Colors.light.error + "10",
+    borderWidth: 1,
+    borderColor: Colors.light.error + "20",
+  },
+  logoutText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 15,
+    color: Colors.light.error,
   },
 });
