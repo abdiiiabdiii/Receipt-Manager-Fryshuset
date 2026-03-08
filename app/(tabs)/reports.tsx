@@ -248,7 +248,7 @@ export default function ReportsScreen() {
                     <View
                       style={[
                         styles.listBarFill,
-                        { width: `${Math.max(pct, 3)}%`, backgroundColor: item.color + "30" },
+                        { width: `${Math.max(pct, 3)}%`, backgroundColor: item.color },
                       ]}
                     />
                   </View>
