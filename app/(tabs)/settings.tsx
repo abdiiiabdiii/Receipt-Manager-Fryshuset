@@ -276,35 +276,20 @@ export default function SettingsScreen() {
         </>
       ) : (
         <>
-          <SectionHeader title="ALLMÄNT" />
+          <SectionHeader title="PROFIL" />
           <View style={styles.card}>
             <SettingsRow
-              icon="notifications"
-              iconColor="#F59E0B"
-              label="Notifieringar"
-              rightElement={
-                <Switch
-                  value={notificationsEnabled}
-                  onValueChange={(v) => { setNotificationsEnabled(v); Haptics.selectionAsync(); }}
-                  trackColor={{ false: "#E5E7EB", true: Colors.light.primary + "60" }}
-                  thumbColor={notificationsEnabled ? Colors.light.primary : "#FFF"}
-                />
-              }
+              icon="person"
+              label="Namn"
+              value="Personal"
               showArrow={false}
             />
             <View style={styles.divider} />
             <SettingsRow
-              icon="moon"
-              iconColor="#8B5CF6"
-              label="Mörkt läge"
-              rightElement={
-                <Switch
-                  value={darkMode}
-                  onValueChange={(v) => { setDarkMode(v); Haptics.selectionAsync(); }}
-                  trackColor={{ false: "#E5E7EB", true: Colors.light.primary + "60" }}
-                  thumbColor={darkMode ? Colors.light.primary : "#FFF"}
-                />
-              }
+              icon="mail"
+              iconColor="#3B82F6"
+              label="E-post"
+              value="personal@fryshuset.se"
               showArrow={false}
             />
           </View>
@@ -338,17 +323,10 @@ export default function SettingsScreen() {
           <SectionHeader title="INFORMATION" />
           <View style={styles.card}>
             <SettingsRow
-              icon="people"
-              label="Personal"
-              value={`${PERSONAL.length} personer`}
-              onPress={() => Alert.alert("Personal", PERSONAL.join("\n"))}
-            />
-            <View style={styles.divider} />
-            <SettingsRow
               icon="business"
-              label="Verksamheter"
-              value={`${VERKSAMHETER.length} st`}
-              onPress={() => Alert.alert("Verksamheter", VERKSAMHETER.join("\n"))}
+              label="Verksamhet"
+              value="Fisksätra Fritidsgård"
+              showArrow={false}
             />
           </View>
 
