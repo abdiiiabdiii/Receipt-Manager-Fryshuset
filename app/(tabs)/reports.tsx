@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     marginHorizontal: 24,
-    backgroundColor: Colors.light.text,
+    backgroundColor: Colors.light.primary,
     borderRadius: 20,
     padding: 24,
     marginBottom: 24,
