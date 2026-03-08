@@ -156,12 +156,7 @@ export default function ReceiptDetailScreen() {
         </View>
 
         <View style={styles.amountCard}>
-          <View style={styles.amountTop}>
-            <Text style={styles.amountLabel}>Belopp</Text>
-            <View style={styles.amountBadge}>
-              <Text style={styles.amountBadgeText}>{receipt.verksamhet}</Text>
-            </View>
-          </View>
+          <Text style={styles.amountLabel}>Belopp</Text>
           <Text style={styles.amountValue}>{formatAmount(receipt.amount)}</Text>
         </View>
 
@@ -326,29 +321,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.primary,
     borderRadius: 20,
     padding: 24,
-    marginBottom: 16,
-  },
-  amountTop: {
-    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10,
+    marginBottom: 16,
   },
   amountLabel: {
     fontFamily: "Inter_500Medium",
     fontSize: 13,
     color: "rgba(255,255,255,0.85)",
-  },
-  amountBadge: {
-    backgroundColor: "rgba(255,255,255,0.15)",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-  },
-  amountBadgeText: {
-    fontFamily: "Inter_500Medium",
-    fontSize: 11,
-    color: "rgba(255,255,255,0.9)",
+    marginBottom: 6,
   },
   amountValue: {
     fontFamily: "Inter_700Bold",
