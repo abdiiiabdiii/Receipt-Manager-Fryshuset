@@ -398,7 +398,9 @@ const styles = StyleSheet.create({
     borderBottomColor: "#F5F5F5",
   },
   listItemActive: {
-    backgroundColor: Colors.light.primary + "08",
+    backgroundColor: Colors.light.primary + "15",
+    borderLeftWidth: 3,
+    borderLeftColor: Colors.light.primary,
   },
   listLabelActive: {
     color: Colors.light.primary,
