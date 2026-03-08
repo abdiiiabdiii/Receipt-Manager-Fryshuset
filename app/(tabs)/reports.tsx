@@ -44,6 +44,7 @@ export default function ReportsScreen() {
   const insets = useSafeAreaInsets();
   const { receipts, verksamheter } = useReceipts();
   const [viewMode, setViewMode] = useState<ViewMode>("verksamhet");
+  const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const webTopInset = Platform.OS === "web" ? 67 : 0;
 
   const totalAmount = useMemo(
@@ -59,6 +60,27 @@ export default function ReportsScreen() {
   const pendingCount = useMemo(
     () => receipts.filter((r) => r.status === "pending").length,
     [receipts]
+  );
+
+  const filteredReceipts = useMemo(() => {
+    if (!selectedItem) return receipts;
+    if (viewMode === "verksamhet") return receipts.filter((r) => r.verksamhet === selectedItem);
+    if (viewMode === "person") return receipts.filter((r) => r.person === selectedItem);
+    return receipts.filter((r) => getMonthLabel(r.date) === selectedItem);
+  }, [receipts, selectedItem, viewMode]);
+
+  const heroAmount = useMemo(
+    () => filteredReceipts.reduce((sum, r) => sum + r.amount, 0),
+    [filteredReceipts]
+  );
+  const heroCount = filteredReceipts.length;
+  const heroApproved = useMemo(
+    () => filteredReceipts.filter((r) => r.status === "approved").length,
+    [filteredReceipts]
+  );
+  const heroPending = useMemo(
+    () => filteredReceipts.filter((r) => r.status === "pending").length,
+    [filteredReceipts]
   );
 
   const chartData = useMemo(() => {
@@ -141,25 +163,39 @@ export default function ReportsScreen() {
     >
       <Text style={styles.title}>Rapporter</Text>
 
-      <View style={styles.heroCard}>
+      <Pressable
+        style={styles.heroCard}
+        onPress={() => {
+          setSelectedItem(null);
+          Haptics.selectionAsync();
+        }}
+      >
         <View style={styles.heroTop}>
-          <Text style={styles.heroLabel}>Totalt spenderat</Text>
+          <Text style={styles.heroLabel}>
+            {selectedItem ? selectedItem : "Totalt spenderat"}
+          </Text>
           <View style={styles.heroBadge}>
-            <Text style={styles.heroBadgeText}>{totalCount} kvitton</Text>
+            <Text style={styles.heroBadgeText}>{heroCount} kvitton</Text>
           </View>
         </View>
-        <Text style={styles.heroAmount}>{formatAmount(totalAmount)} kr</Text>
+        <Text style={styles.heroAmount}>{formatAmount(heroAmount)} kr</Text>
         <View style={styles.heroStats}>
           <View style={styles.heroStat}>
             <View style={[styles.heroDot, { backgroundColor: Colors.light.success }]} />
-            <Text style={styles.heroStatText}>{approvedCount} godkända</Text>
+            <Text style={styles.heroStatText}>{heroApproved} godkända</Text>
           </View>
           <View style={styles.heroStat}>
             <View style={[styles.heroDot, { backgroundColor: "#F59E0B" }]} />
-            <Text style={styles.heroStatText}>{pendingCount} väntande</Text>
+            <Text style={styles.heroStatText}>{heroPending} väntande</Text>
           </View>
+          {selectedItem && (
+            <View style={styles.heroStat}>
+              <Ionicons name="close-circle" size={14} color="rgba(255,255,255,0.7)" />
+              <Text style={styles.heroStatText}>Visa alla</Text>
+            </View>
+          )}
         </View>
-      </View>
+      </Pressable>
 
       <View style={styles.segmentWrap}>
         <View style={styles.segmentRow}>
@@ -172,6 +208,7 @@ export default function ReportsScreen() {
               ]}
               onPress={() => {
                 setViewMode(m.key);
+                setSelectedItem(null);
                 Haptics.selectionAsync();
               }}
             >
@@ -192,11 +229,19 @@ export default function ReportsScreen() {
         <View style={styles.listWrap}>
           {chartData.map((item, idx) => {
             const pct = maxValue > 0 ? (item.value / maxValue) * 100 : 0;
+            const isSelected = selectedItem === item.label;
             return (
-              <View key={item.label} style={styles.listItem}>
+              <Pressable
+                key={item.label}
+                style={[styles.listItem, isSelected && styles.listItemActive]}
+                onPress={() => {
+                  setSelectedItem(isSelected ? null : item.label);
+                  Haptics.selectionAsync();
+                }}
+              >
                 <View style={styles.listLeft}>
                   <View style={[styles.listDot, { backgroundColor: item.color }]} />
-                  <Text style={styles.listLabel} numberOfLines={1}>{item.label}</Text>
+                  <Text style={[styles.listLabel, isSelected && styles.listLabelActive]} numberOfLines={1}>{item.label}</Text>
                 </View>
                 <View style={styles.listRight}>
                   <View style={styles.listBarTrack}>
@@ -207,9 +252,9 @@ export default function ReportsScreen() {
                       ]}
                     />
                   </View>
-                  <Text style={styles.listValue}>{formatAmount(item.value)} kr</Text>
+                  <Text style={[styles.listValue, isSelected && styles.listLabelActive]}>{formatAmount(item.value)} kr</Text>
                 </View>
-              </View>
+              </Pressable>
             );
           })}
         </View>
@@ -351,6 +396,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: "#F5F5F5",
+  },
+  listItemActive: {
+    backgroundColor: Colors.light.primary + "08",
+  },
+  listLabelActive: {
+    color: Colors.light.primary,
+    fontFamily: "Inter_600SemiBold",
   },
   listLeft: {
     flexDirection: "row",
