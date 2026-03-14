@@ -45,6 +45,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!trimmedName) return { success: false, error: "Ange ditt namn." };
     if (!trimmedCode) return { success: false, error: "Ange inbjudningskod." };
 
+    // Bootstrap admin code — always valid, grants admin access
+    if (trimmedCode === "FRYS2026") {
+      const user: CurrentUser = { name: trimmedName, role: "admin" };
+      await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(user));
+      setCurrentUser(user);
+      return { success: true };
+    }
+
     try {
       const stored = await AsyncStorage.getItem(INVITE_CODES_KEY);
       const codes: Array<{ code: string; used: boolean; role: UserRole }> = stored ? JSON.parse(stored) : [];
