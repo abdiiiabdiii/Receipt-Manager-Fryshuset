@@ -4,20 +4,16 @@ import {
   View,
   ScrollView,
   Pressable,
-  Switch,
   Alert,
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { useState, useEffect } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import { useReceipts, PERSONAL } from "@/lib/receipt-context";
+import { useAuth } from "@/lib/auth-context";
 import Colors from "@/constants/colors";
-
-const ADMIN_KEY = "@fryshuset_is_admin";
 
 function SettingsRow({
   icon,
@@ -66,22 +62,9 @@ function SectionHeader({ title }: { title: string }) {
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { receipts, clearAll, verksamheter, registeredUsers } = useReceipts();
-  const [isAdmin, setIsAdmin] = useState(false);
+  const { currentUser, logout } = useAuth();
+  const isAdmin = currentUser?.role === "admin";
   const webTopInset = Platform.OS === "web" ? 67 : 0;
-
-  useEffect(() => {
-    AsyncStorage.getItem(ADMIN_KEY).then((val) => {
-      if (val !== null) {
-        try { setIsAdmin(JSON.parse(val)); } catch {}
-      }
-    });
-  }, []);
-
-  const handleToggleAdmin = async (val: boolean) => {
-    setIsAdmin(val);
-    await AsyncStorage.setItem(ADMIN_KEY, JSON.stringify(val));
-    Haptics.selectionAsync();
-  };
 
   const handleClearData = () => {
     Alert.alert(
@@ -96,6 +79,24 @@ export default function SettingsScreen() {
             await clearAll();
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             Alert.alert("Klart", "All data har rensats.");
+          },
+        },
+      ]
+    );
+  };
+
+  const handleLogout = () => {
+    Alert.alert(
+      "Logga ut",
+      "Vill du logga ut från Fryshuset Staff?",
+      [
+        { text: "Avbryt", style: "cancel" },
+        {
+          text: "Logga ut",
+          style: "destructive",
+          onPress: async () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            await logout();
           },
         },
       ]
@@ -125,20 +126,12 @@ export default function SettingsScreen() {
             />
           </View>
           <View>
-            <Text style={styles.roleLabel}>
-              {isAdmin ? "Adminläge" : "Personalläge"}
-            </Text>
+            <Text style={styles.roleLabel}>{currentUser?.name || "Okänd"}</Text>
             <Text style={styles.roleDesc}>
-              {isAdmin ? "Fullständig åtkomst" : "Begränsad åtkomst"}
+              {isAdmin ? "Administratör · Fullständig åtkomst" : "Personal · Begränsad åtkomst"}
             </Text>
           </View>
         </View>
-        <Switch
-          value={isAdmin}
-          onValueChange={handleToggleAdmin}
-          trackColor={{ false: "#E5E7EB", true: Colors.light.primary + "60" }}
-          thumbColor={isAdmin ? Colors.light.primary : "#FFF"}
-        />
       </View>
 
       {isAdmin ? (
@@ -204,15 +197,7 @@ export default function SettingsScreen() {
             <SettingsRow
               icon="person"
               label="Namn"
-              value="Personal"
-              showArrow={false}
-            />
-            <View style={styles.divider} />
-            <SettingsRow
-              icon="mail"
-              iconColor="#3B82F6"
-              label="E-post"
-              value="personal@fryshuset.se"
+              value={currentUser?.name || "—"}
               showArrow={false}
             />
           </View>
@@ -243,16 +228,6 @@ export default function SettingsScreen() {
             />
           </View>
 
-          <SectionHeader title="INFORMATION" />
-          <View style={styles.card}>
-            <SettingsRow
-              icon="business"
-              label="Verksamhet"
-              value="Fisksätra Fritidsgård"
-              showArrow={false}
-            />
-          </View>
-
           <SectionHeader title="OM APPEN" />
           <View style={styles.card}>
             <SettingsRow
@@ -275,26 +250,8 @@ export default function SettingsScreen() {
       )}
 
       <Pressable
-        style={({ pressed }) => [
-          styles.logoutBtn,
-          pressed && { opacity: 0.85 },
-        ]}
-        onPress={() => {
-          Alert.alert(
-            "Logga ut",
-            "Vill du logga ut från Fryshuset Staff?",
-            [
-              { text: "Avbryt", style: "cancel" },
-              {
-                text: "Logga ut",
-                style: "destructive",
-                onPress: () => {
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-                },
-              },
-            ]
-          );
-        }}
+        style={({ pressed }) => [styles.logoutBtn, pressed && { opacity: 0.85 }]}
+        onPress={handleLogout}
       >
         <Ionicons name="log-out-outline" size={18} color={Colors.light.error} />
         <Text style={styles.logoutText}>Logga ut</Text>

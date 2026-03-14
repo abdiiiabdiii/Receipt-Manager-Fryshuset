@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, router } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -7,6 +7,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
 import { ReceiptProvider } from "@/lib/receipt-context";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
 import {
   useFonts,
   Inter_400Regular,
@@ -18,9 +19,25 @@ import {
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
+  const { isLoggedIn, isAuthLoading } = useAuth();
+
+  useEffect(() => {
+    if (!isAuthLoading) {
+      if (!isLoggedIn) {
+        router.replace("/login");
+      } else {
+        router.replace("/(tabs)");
+      }
+    }
+  }, [isLoggedIn, isAuthLoading]);
+
   return (
     <Stack screenOptions={{ headerBackTitle: "Tillbaka" }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="login"
+        options={{ headerShown: false }}
+      />
       <Stack.Screen
         name="add-receipt"
         options={{
@@ -55,7 +72,7 @@ function RootLayoutNav() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
@@ -63,21 +80,23 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (fontsLoaded) {
+    if (fontsLoaded || fontError) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded]);
+  }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded) return null;
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView>
           <KeyboardProvider>
-            <ReceiptProvider>
-              <RootLayoutNav />
-            </ReceiptProvider>
+            <AuthProvider>
+              <ReceiptProvider>
+                <RootLayoutNav />
+              </ReceiptProvider>
+            </AuthProvider>
           </KeyboardProvider>
         </GestureHandlerRootView>
       </QueryClientProvider>
